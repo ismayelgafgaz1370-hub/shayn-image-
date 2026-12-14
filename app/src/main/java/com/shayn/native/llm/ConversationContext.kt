@@ -4,7 +4,7 @@ data class ContextMessage(val fromUser:Boolean,val text:String)
 
 class ConversationContext {
     fun select(history:List<Pair<Boolean,String>>, current:String):List<ContextMessage> {
-        val messages = history.map { ContextMessage(it.first,it.text.trim()) }.filter { it.text.isNotBlank() }
+        val messages = history.map { ContextMessage(it.first,it.second.trim()) }.filter { it.text.isNotBlank() }
         if (messages.size <= 36) return messages
 
         val terms = tokenize(current)

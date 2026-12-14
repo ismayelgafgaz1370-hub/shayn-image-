@@ -19,3 +19,5 @@ Travel sources: 2026-12-14T07:02:00Z
 Guinness World Records source: 2026-12-14T07:10:00Z
 
 Cinema and actor sources: 2026-12-14T07:15:00Z
+
+Major global news sources: 2026-12-14T07:20:00Z

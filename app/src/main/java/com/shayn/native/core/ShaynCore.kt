@@ -34,7 +34,7 @@ class ShaynCore(
     private val reasoning: ReasoningRouter = ReasoningRouter(),
     private val verifier: ResponseVerifier = ResponseVerifier(),
     private val searchEngine: IndependentSearchEngine = IndependentSearchEngine(),
-    private val searchIntent: SearchIntentDetector = SearchIntentDetector()
+    private val searchIntent: SearchIntentDetector = SearchIntentDetector(),
     private val fastRouter = FastResponseRouter(memory)
 ) {
     suspend fun respond(task: ShaynTask): ShaynCoreResult {

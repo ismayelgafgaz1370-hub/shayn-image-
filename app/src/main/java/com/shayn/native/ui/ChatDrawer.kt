@@ -1,4 +1,5 @@
 package com.shayn.app.ui
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -9,22 +10,75 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.shayn.app.chat.ChatSummary
+
+data class DrawerAction(val id: String, val title: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
+
 @Composable
-fun ChatDrawer(chats: List<ChatSummary>, selectedId: String?, onNewChat:()->Unit, onSelect:(String)->Unit, onClose:()->Unit) {
-    Surface(tonalElevation=2.dp, modifier=Modifier.widthIn(min=260.dp,max=310.dp).fillMaxHeight()) {
+fun ChatDrawer(
+    chats: List<ChatSummary>,
+    selectedId: String?,
+    onNewChat: () -> Unit,
+    onSelect: (String) -> Unit,
+    onAction: (String) -> Unit,
+    onClose: () -> Unit
+) {
+    val actions = listOf(
+        DrawerAction("search", "جستجو", Icons.Default.Search),
+        DrawerAction("projects", "پروژه‌ها", Icons.Default.Folder),
+        DrawerAction("tools", "ابزارها", Icons.Default.Extension),
+        DrawerAction("files", "فایل‌ها", Icons.Default.AttachFile),
+        DrawerAction("personalization", "شخصی‌سازی", Icons.Default.Palette),
+        DrawerAction("permissions", "دسترسی‌ها", Icons.Default.Security),
+        DrawerAction("wallet", "کیف پول", Icons.Default.AccountBalanceWallet),
+        DrawerAction("settings", "تنظیمات", Icons.Default.Settings)
+    )
+
+    Surface(
+        tonalElevation = 2.dp,
+        modifier = Modifier.widthIn(min = 260.dp, max = 310.dp).fillMaxHeight()
+    ) {
         Column(Modifier.fillMaxSize().padding(12.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.SpaceBetween) {
-                Text("شاین", style=MaterialTheme.typography.titleLarge)
-                IconButton(onClick=onClose){ Icon(Icons.Default.Close,"بستن") }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("شاین", style = MaterialTheme.typography.titleLarge)
+                IconButton(onClick = onClose) {
+                    Icon(Icons.Default.Close, "بستن")
+                }
             }
-            Button(onClick=onNewChat, modifier=Modifier.fillMaxWidth()) {
-                Icon(Icons.Default.Add,null); Spacer(Modifier.width(8.dp)); Text("گفتگوی جدید")
+
+            Button(onClick = onNewChat, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Default.Add, null)
+                Spacer(Modifier.width(8.dp))
+                Text("گفتگوی جدید")
             }
-            Spacer(Modifier.height(12.dp))
-            LazyColumn(verticalArrangement=Arrangement.spacedBy(4.dp)) {
-                items(chats){ chat ->
-                    NavigationDrawerItem(label={Text(chat.title,maxLines=1)}, selected=chat.id==selectedId,
-                        onClick={ { onSelect(chat.id) } }, icon={Icon(Icons.Default.ChatBubbleOutline,null)})
+
+            Spacer(Modifier.height(8.dp))
+
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                items(actions, key = { it.id }) { action ->
+                    NavigationDrawerItem(
+                        label = { Text(action.title) },
+                        selected = false,
+                        onClick = { onAction(action.id) },
+                        icon = { Icon(action.icon, null) }
+                    )
+                }
+
+                item {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "گفتگوهای اخیر",
+                        style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
+                }
+
+                items(chats, key = { it.id }) { chat ->
+                    NavigationDrawerItem(
+                        label = { Text(chat.title, maxLines = 1) },
+                        selected = chat.id == selectedId,
+                        onClick = { onSelect(chat.id) },
+                        icon = { Icon(Icons.Default.ChatBubbleOutline, null) }
+                    )
                 }
             }
         }

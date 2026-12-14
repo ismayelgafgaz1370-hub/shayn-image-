@@ -2,7 +2,10 @@ package com.shayn.app.compute
 
 import com.shayn.app.llm.ShaynLocalBrain
 
-class ShaynComputeGateway(private val localBrain: ShaynLocalBrain, private val externalBackends: List<ComputeBackend> = emptyList()) {
+class ShaynComputeGateway(
+    private val localBrain: ShaynLocalBrain,
+    private val externalBackends: List<ComputeBackend> = emptyList()
+) {
     private val localNode = ComputeNode(
         id = "local",
         kind = ComputeKind.LOCAL,

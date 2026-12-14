@@ -35,7 +35,8 @@ class ShaynCore(
     private val verifier: ResponseVerifier = ResponseVerifier(),
     private val searchEngine: IndependentSearchEngine = IndependentSearchEngine(),
     private val searchIntent: SearchIntentDetector = SearchIntentDetector(),
-    private val fastRouter = FastResponseRouter(memory)
+    private val fastRouter = FastResponseRouter(memory),
+    private val toolRouter = ShaynToolRouter(searchIntent)
 ) {
     suspend fun respond(task: ShaynTask): ShaynCoreResult {
         val prompt = task.prompt.trim()
@@ -43,6 +44,7 @@ class ShaynCore(
 
         memory.rememberFrom(prompt)
 
+        val routeHint = toolRouter.route(prompt, false)
         fastRouter.resolve(prompt)?.let { fast ->
             return ShaynCoreResult(
                 text = fast.text,
@@ -96,7 +98,7 @@ class ShaynCore(
 
         return ShaynCoreResult(
             text = verified,
-            backendId = result.backendId,
+            backendId = "${routeHint.name.lowercase()}:${result.backendId}",
             latencyMs = result.latencyMs,
             imageUrls = imageUrls,
             chartTitle = chartTitle,

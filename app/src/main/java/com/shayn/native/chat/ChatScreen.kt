@@ -194,9 +194,14 @@ private fun TypingDots() {
         }
     }
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 2.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp),
         horizontalArrangement = Arrangement.End
     ) {
-        Text(".".repeat(count), style = MaterialTheme.typography.titleLarge)
+        Box(
+            modifier = Modifier.widthIn(max = 330.dp).fillMaxWidth(),
+            contentAlignment = Alignment.CenterEnd
+        ) {
+            Text(".".repeat(count), style = MaterialTheme.typography.titleLarge)
+        }
     }
 }

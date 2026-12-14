@@ -47,5 +47,17 @@ class LocalModelManager(private val context:Context){
    modelFile
   }finally{connection.disconnect()}
  }
- private fun minimumBytes(p:ModelProfile)=when(p.name){"Qwen3 4B"->2_000_000_000L;"Qwen3 1.7B"->900_000_000L;else->350_000_000L}
+ fun downloadStatus(): String {
+  val p=profile()
+  val final=modelFile
+  if(final.exists() && final.length()>minimumBytes(p)) return "مدل آماده است ✓"
+  val part=File(modelDir,p.fileName+".part")
+  val done=if(part.exists())part.length() else 0L
+  val expected=when(p.name){"Qwen3 4B"->2_500_000_000L;"Qwen3 1.7B"->1_300_000_000L;else->500_000_000L}
+  val percent=((done*100L)/expected).toInt().coerceIn(0,99)
+  val gb=String.format(java.util.Locale.US,"%.2f",done/1_000_000_000.0)
+  val total=String.format(java.util.Locale.US,"%.2f",expected/1_000_000_000.0)
+  return "در حال دانلود ${p.name}: $gb / $total GB — $percent%"
+}
+private fun minimumBytes(p:ModelProfile)=when(p.name){"Qwen3 4B"->2_000_000_000L;"Qwen3 1.7B"->900_000_000L;else->350_000_000L}
 }

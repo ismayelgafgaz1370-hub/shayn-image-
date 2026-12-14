@@ -17,6 +17,14 @@ data class ShaynTask(
     val sensitive: Boolean = false
 )
 
+data class SearchExecutionResult(
+    val prompt: String,
+    val imageUrls: List<String>,
+    val chartTitle: String?,
+    val chartPoints: List<com.shayn.app.search.SearchChartPoint>,
+    val sources: List<Pair<String, String>>
+)
+
 data class ShaynCoreResult(
     val text: String,
     val backendId: String,
@@ -92,71 +100,24 @@ class ShaynCore(
             appendLine("راهنمای اجرای داخلی: ${nativePlan.instruction}")
         }
 
-        val effectivePrompt = if (executionPolicy.needsRetrieval(searchIntent.mode(prompt))) {
-            var report = searchEngine.search(prompt)
-            var toolCalls = 1
-
-            if (executionPolicy.shouldRetryRetrieval(
-                    mode = searchIntent.mode(prompt),
-                    resultCount = report.results.size,
-                    sourceCount = report.results.map { it.source }.distinct().size,
-                    callsUsed = toolCalls,
-                    answerability = report.answerability
-                )
-            ) {
-                val retryQuery = when (searchIntent.mode(prompt)) {
-                    SearchMode.NEWS -> "آخرین اخبار " + prompt
-                    SearchMode.LIVE_DATA -> "داده فعلی " + prompt
-                    SearchMode.WEB -> "منبع رسمی " + prompt
-                    SearchMode.NONE -> prompt
-                }
-                val retry = searchEngine.search(retryQuery)
-                toolCalls++
-                val merged = (report.results + retry.results)
-                    .distinctBy { it.url.trim().lowercase() }
-                    .sortedByDescending { it.score }
-                    .take(executionPolicy.maxEvidenceItems)
-                report = report.copy(
-                    results = merged,
-                    sourcesAttempted = (report.sourcesAttempted + retry.sourcesAttempted).distinct(),
-                    sourcesSucceeded = (report.sourcesSucceeded + retry.sourcesSucceeded).distinct(),
-                    latencyMs = report.latencyMs + retry.latencyMs,
-                    diagnostics = report.diagnostics + retry.diagnostics,
-                    answerability = maxOf(report.answerability, retry.answerability),
-                    conflicts = (report.conflicts + retry.conflicts).distinct()
-                )
-            }
-
-            imageUrls = report.results.mapNotNull { it.imageUrl }.distinct().take(6)
-            val chartResult = report.results.firstOrNull { it.chartPoints.size >= 2 }
-            chartTitle = chartResult?.title
-            chartPoints = chartResult?.chartPoints ?: emptyList()
-            sources = report.results.map { it.source to it.url }
-                .distinctBy { it.first + "|" + it.second }
-                .take(8)
-
-            val evidence = report.results.take(executionPolicy.maxEvidenceItems).joinToString("\n") {
-                "- " + it.title + " | " + it.source + " | " + it.url + "\n  " + it.snippet
-            }
-            val boundedEvidence = evidence.take(executionPolicy.maxEvidenceChars)
-
-            if (boundedEvidence.isBlank()) {
-                "جستجوی مستقل شاین انجام شد اما منبع قابل استفاده‌ای برنگشت. پاسخ را حدس نزن و این محدودیت را صادقانه بیان کن.\n\n$nativeContext\n\nپرسش کاربر: $prompt"
-            } else {
-                "$nativeContext\nروش استدلال انتخاب‌شده: ${plan.method.name}\nدستور استدلال: ${plan.instruction}\n" +
-                    "دانش تخصصی محلی مرتبط با مسئله:\n$scientificDomains\n\n" +
-                    "بر پایه نتایج جستجوی مستقل پاسخ بده.\nمنابع بررسی‌شده: " +
-                    report.sourcesSucceeded.joinToString(", ") +
-                    "\nمنابع با لینک:\n" +
-                    sources.joinToString("\n") { "- ${it.first}: ${it.second}" } +
-                    "\n\nکیفیت شواهد: " + (report.answerability * 100).toInt() + "٪" +
-                    if (report.conflicts.isNotEmpty()) "\nهشدار تعارض: " + report.conflicts.joinToString(" | ") else "" +
-                    "\n\nنتایج جستجو:\n$boundedEvidence\n\nپرسش کاربر:\n$prompt"
-            }
+        val searchExecution = if (executionPolicy.needsRetrieval(searchIntent.mode(prompt))) {
+            retrieveSearchEvidence(prompt)
         } else {
-            "$nativeContext\nروش استدلال انتخاب‌شده: ${plan.method.name}\nدستور استدلال: ${plan.instruction}\n" +
-                knowledgeContext + "\n\nپرسش کاربر:\n" + prompt
+            SearchExecutionResult(
+                prompt = "$nativeContext\nروش استدلال انتخاب‌شده: ${plan.method.name}\nدستور استدلال: ${plan.instruction}\n" +
+                    knowledgeContext + "\n\nپرسش کاربر:\n" + prompt,
+                imageUrls = emptyList(),
+                chartTitle = null,
+                chartPoints = emptyList(),
+                sources = emptyList()
+            )
         }
+
+        val effectivePrompt = searchExecution.prompt
+        val imageUrls = searchExecution.imageUrls
+        val chartTitle = searchExecution.chartTitle
+        val chartPoints = searchExecution.chartPoints
+        val sources = searchExecution.sources
 
         val result: ComputeResult = gateway.complete(
             ComputeRequest(
@@ -179,4 +140,74 @@ class ShaynCore(
             sources = sources
         )
     }
+    private suspend fun retrieveSearchEvidence(prompt: String): SearchExecutionResult {
+        var report = searchEngine.search(prompt)
+        var toolCalls = 1
+
+        if (executionPolicy.shouldRetryRetrieval(
+                mode = searchIntent.mode(prompt),
+                resultCount = report.results.size,
+                sourceCount = report.results.map { it.source }.distinct().size,
+                callsUsed = toolCalls,
+                answerability = report.answerability
+            )
+        ) {
+            val retryQuery = when (searchIntent.mode(prompt)) {
+                SearchMode.NEWS -> "آخرین اخبار " + prompt
+                SearchMode.LIVE_DATA -> "داده فعلی " + prompt
+                SearchMode.WEB -> "منبع رسمی " + prompt
+                SearchMode.NONE -> prompt
+            }
+            val retry = searchEngine.search(retryQuery)
+            toolCalls++
+            val merged = (report.results + retry.results)
+                .distinctBy { it.url.trim().lowercase() }
+                .sortedByDescending { it.score }
+                .take(executionPolicy.maxEvidenceItems)
+            report = report.copy(
+                results = merged,
+                sourcesAttempted = (report.sourcesAttempted + retry.sourcesAttempted).distinct(),
+                sourcesSucceeded = (report.sourcesSucceeded + retry.sourcesSucceeded).distinct(),
+                latencyMs = report.latencyMs + retry.latencyMs,
+                diagnostics = report.diagnostics + retry.diagnostics,
+                answerability = maxOf(report.answerability, retry.answerability),
+                conflicts = (report.conflicts + retry.conflicts).distinct()
+            )
+        }
+
+        val imageUrls = report.results.mapNotNull { it.imageUrl }.distinct().take(6)
+        val chartResult = report.results.firstOrNull { it.chartPoints.size >= 2 }
+        val chartTitle = chartResult?.title
+        val chartPoints = chartResult?.chartPoints ?: emptyList()
+        val sources = report.results.map { it.source to it.url }
+            .distinctBy { it.first + "|" + it.second }
+            .take(8)
+
+        val evidence = report.results.take(executionPolicy.maxEvidenceItems).joinToString("\n") {
+            "- " + it.title + " | " + it.source + " | " + it.url + "\n  " + it.snippet
+        }
+        val boundedEvidence = evidence.take(executionPolicy.maxEvidenceChars)
+
+        val effectivePrompt = if (boundedEvidence.isBlank()) {
+            "جستجوی مستقل شاین انجام شد اما منبع قابل استفاده‌ای برنگشت. پاسخ را حدس نزن و این محدودیت را صادقانه بیان کن."
+        } else {
+            "بر پایه نتایج جستجوی مستقل پاسخ بده.\nمنابع بررسی‌شده: " +
+                report.sourcesSucceeded.joinToString(", ") +
+                "\nمنابع با لینک:\n" +
+                sources.joinToString("\n") { "- ${it.first}: ${it.second}" } +
+                "\n\nکیفیت شواهد: " + (report.answerability * 100).toInt() + "٪" +
+                if (report.conflicts.isNotEmpty()) "\nهشدار تعارض: " + report.conflicts.joinToString(" | ") else "" +
+                "\n\nنتایج جستجو:\n$boundedEvidence"
+        }
+
+        return SearchExecutionResult(
+            prompt = effectivePrompt,
+            imageUrls = imageUrls,
+            chartTitle = chartTitle,
+            chartPoints = chartPoints,
+            sources = sources
+        )
+    }
+
+
 }

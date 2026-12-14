@@ -43,3 +43,5 @@ Knowledge sources integration: 2026-12-14
 
 
 Scientific local knowledge: reasoning + constraints + mathematics + quantum: 2026-12-14T10:16:00+03:30
+
+Native intelligence core integration: conversation + memory + reasoning + planning + math + constraints + science + quantum + verification: 2026-12-14

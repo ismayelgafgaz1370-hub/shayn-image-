@@ -65,7 +65,7 @@ class ShaynCore(
         var chartTitle: String? = null
         var chartPoints = emptyList<com.shayn.app.search.SearchChartPoint>()
         var sources = emptyList<Pair<String, String>>()
-        val knowledgeContext = "حوزه‌های دانش در دسترس شاین:\n" + knowledgeDomains
+        val knowledgeContext = "حوزه‌های دانش در دسترس شاین:\n" + knowledgeDomains + "\nمنابع دانش و پژوهش:\n" + ShaynKnowledgeSources.forPrompt()
         val effectivePrompt = if (executionPolicy.needsRetrieval(searchIntent.mode(prompt))) {
             var report = searchEngine.search(prompt)
             var toolCalls = 1

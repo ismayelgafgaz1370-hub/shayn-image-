@@ -203,7 +203,7 @@ class IndependentSearchEngine {
 
     private fun cryptoOverview(): List<RawResult> {
         val ids = "bitcoin,ethereum,tether,bnb,ripple,solana,dogecoin"
-        val json = get("https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=" + ids + "&order=market_cap_desc&per_page=7&page=1&sparkline=false&price_change_percentage=24h")
+        val json = org.json.JSONArray(getText("https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=" + ids + "&order=market_cap_desc&per_page=7&page=1&sparkline=false&price_change_percentage=24h"))
         return buildList {
             for (i in 0 until json.length()) {
                 val coin = json.optJSONObject(i) ?: continue

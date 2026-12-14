@@ -10,8 +10,8 @@ import java.net.URL
 data class ModelProfile(val name:String,val fileName:String,val url:String,val minimumRamGb:Int)
 class LocalModelManager(private val context:Context){
  companion object{
-  private val FOUR_B=ModelProfile("Qwen3 4B","Qwen3-4B-Q4_K_M.gguf","https://huggingface.co/Qwen/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_K_M.gguf?download=true",8)
-  private val ONE_SEVEN_B=ModelProfile("Qwen3 1.7B","Qwen3-1.7B-Q4_K_M.gguf","https://huggingface.co/tauqir02/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q4_K_M.gguf?download=true",6)
+  private val FOUR_B=ModelProfile("Qwen3 4B","Qwen3-4B-Q4_K_M.gguf","https://huggingface.co/Qwen/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_K_M.gguf?download=true",12)
+  private val ONE_SEVEN_B=ModelProfile("Qwen3 1.7B","Qwen3-1.7B-Q4_K_M.gguf","https://huggingface.co/tauqir02/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q4_K_M.gguf?download=true",8)
   private val SIX_B=ModelProfile("Qwen3 0.6B","Qwen3-0.6B-Q4_K_M.gguf","https://huggingface.co/tauqir02/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q4_K_M.gguf?download=true",0)
  }
  private val modelDir:File = File(requireNotNull(context.getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS)), "Shayn/Models").apply{mkdirs()}
@@ -19,7 +19,7 @@ class LocalModelManager(private val context:Context){
   val am=context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
   val info=ActivityManager.MemoryInfo(); am.getMemoryInfo(info)
   val ramGb=info.totalMem/(1024L*1024L*1024L)
-  return when{ramGb>=8L->FOUR_B;ramGb>=6L->ONE_SEVEN_B;else->SIX_B}
+  return when{ramGb>=12L->FOUR_B;ramGb>=8L->ONE_SEVEN_B;else->SIX_B}
  }
  val modelFile:File get()=File(modelDir,profile().fileName)
  suspend fun ensureModel(onProgress:(Int)->Unit={}):File=withContext(Dispatchers.IO){

@@ -43,7 +43,7 @@ class ShaynCore {
                     ?: fallback(intent, route)
 
             ShaynIntent.KNOWLEDGE_QUERY -> {
-                val embedded = (searchEmbeddedScience(text) + searchEmbeddedCoding(text)).distinctBy { it.title }.take(3)
+                val embedded = (searchEmbeddedScience(text) + searchEmbeddedCoding(text) + searchAdvancedCoding(text)).distinctBy { it.title }.take(5)
                 if (embedded.isNotEmpty()) {
                     ShaynCoreResult(
                         embeddedResponse(embedded),
@@ -155,6 +155,60 @@ class ShaynCore {
         f("هوش مصنوعی", "Prompt Engineering", "دستور خوب هدف، زمینه، محدودیت، قالب خروجی و معیار موفقیت را روشن می‌کند. برای خروجی ماشینی بهتر است قالب دقیق و قابل اعتبارسنجی تعیین شود.")
     )
 
+    private val advancedCoding: List<EmbeddedFact> = listOf(
+        f("الگوریتم", "جست‌وجو", "Binary Search روی داده مرتب در هر مرحله فضای جست‌وجو را تقریباً نصف می‌کند و زمان O(log n) دارد. Hashing برای lookup سریع مناسب است اما به برخوردها و کیفیت تابع hash وابسته است."),
+        f("الگوریتم", "مرتب‌سازی", "Merge Sort زمان O(n log n) دارد و پایدار است؛ Quick Sort میانگین O(n log n) و در بدترین حالت O(n²) دارد؛ Heap Sort زمان O(n log n) دارد."),
+        f("الگوریتم", "گراف", "BFS برای پیمایش لایه‌ای و کوتاه‌ترین مسیر در گراف بدون وزن مناسب است؛ DFS برای پیمایش عمقی، تشخیص چرخه و مسائل ساختاری کاربرد دارد؛ Dijkstra برای یال‌های با وزن نامنفی مناسب است."),
+        f("الگوریتم", "Dynamic Programming", "برنامه‌ریزی پویا مسئله را به زیرمسئله‌های هم‌پوشان تقسیم می‌کند و نتایج را ذخیره می‌کند. دو الگوی رایج top-down با memoization و bottom-up با tabulation هستند."),
+        f("الگوریتم", "Greedy", "روش حریصانه در هر مرحله بهترین انتخاب محلی را انجام می‌دهد. برای معتبر بودن باید ساختار مسئله تضمین کند که انتخاب‌های محلی به جواب بهینه منتهی می‌شوند."),
+        f("الگوریتم", "Backtracking", "Backtracking فضای جواب را مرحله‌به‌مرحله می‌سازد و هنگام نقض محدودیت به عقب برمی‌گردد. pruning می‌تواند تعداد حالت‌های بررسی‌شده را کاهش دهد."),
+        f("ساختمان داده", "Tree", "درخت ساختاری بدون چرخه با یک ریشه در حالت ریشه‌دار است. BST جست‌وجو را بر اساس ترتیب کلید انجام می‌دهد و در حالت متوازن عملیات اصلی آن O(log n) است."),
+        f("ساختمان داده", "Heap", "Heap یک درخت تقریباً کامل با خاصیت اولویت است. Min-Heap کمترین عنصر را در ریشه و Max-Heap بیشترین عنصر را در ریشه نگه می‌دارد."),
+        f("ساختمان داده", "Trie", "Trie برای نگهداری رشته‌ها بر اساس پیشوندها مناسب است و می‌تواند جست‌وجوی prefix را مستقل از تعداد کل کلمات سریع کند."),
+        f("برنامه‌نویسی", "Generic", "Generics امکان نوشتن الگوریتم و ساختار داده مستقل از نوع را می‌دهد و در Kotlin با محدودیت‌های type می‌توان دامنه نوع‌ها را کنترل کرد."),
+        f("برنامه‌نویسی", "Exception", "استثنا برای خطاهای غیرعادی جریان استفاده می‌شود. خطاهای قابل پیش‌بینی بهتر است با نتیجه صریح و قابل بررسی مدل شوند و استثناها بی‌دلیل بلعیده نشوند."),
+        f("برنامه‌نویسی", "Immutability", "داده تغییرناپذیر باعث کاهش state مشترک و بسیاری از race conditionها می‌شود. در سیستم‌های concurrent، immutable state معمولاً ساده‌تر و قابل‌اعتمادتر است."),
+        f("برنامه‌نویسی", "Dependency Injection", "Dependency Injection وابستگی‌ها را از داخل کلاس جدا می‌کند و testability و تعویض implementation را بهتر می‌کند. Constructor injection معمولاً ساده و شفاف است."),
+        f("Kotlin", "Data Class", "data class برای مدل‌های داده مناسب است و equals، hashCode، toString و componentها را بر اساس properties اصلی تولید می‌کند."),
+        f("Kotlin", "Sealed Class", "sealed class یا sealed interface مجموعه حالت‌های محدود و قابل‌شناختی را مدل می‌کند و when می‌تواند exhaustiveness آن را بررسی کند."),
+        f("Kotlin", "Flow", "Flow یک جریان asynchronous از مقادیر است. collect مصرف‌کننده جریان است و operatorهایی مانند map، filter و combine برای تبدیل و ترکیب داده کاربرد دارند."),
+        f("Kotlin", "StateFlow", "StateFlow یک state observable و hot است که آخرین مقدار را نگه می‌دارد. برای state رابط کاربری در معماری‌های reactive مناسب است."),
+        f("Compose", "State", "در Compose، state منبع حقیقت UI است. state hoisting یعنی انتقال state به بالاترین سطحی که به آن نیاز دارد تا اجزا قابل‌استفاده مجدد و قابل‌آزمون‌تر شوند."),
+        f("Compose", "Recomposition", "Recomposition اجرای دوباره بخش‌هایی از UI در پاسخ به تغییر state است. باید از side effectهای ناخواسته در body composable جلوگیری کرد."),
+        f("Android", "ViewModel", "ViewModel state مرتبط با UI را در برابر تغییر configuration حفظ می‌کند. منطق طولانی‌مدت یا I/O بهتر است در لایه مناسب repository/domain مدیریت شود."),
+        f("Android", "Room", "Room لایه abstraction روی SQLite است و Entity، DAO و Database اجزای اصلی آن هستند. queryهای زمان‌بر نباید روی main thread اجرا شوند."),
+        f("Android", "WorkManager", "WorkManager برای کارهای پس‌زمینه قابل‌اعتماد و قابل‌تعویق مناسب است و می‌تواند constraint و retry داشته باشد."),
+        f("Android", "Intent", "Intent برای درخواست عملیات یا جابه‌جایی بین componentها استفاده می‌شود. implicit intent بر اساس action و data و explicit intent یک component مشخص را هدف می‌گیرد."),
+        f("معماری", "Repository", "Repository دسترسی به داده را از منطق دامنه جدا می‌کند و می‌تواند منبع local و remote را پشت یک interface پنهان کند."),
+        f("معماری", "State Machine", "ماشین حالت متناهی رفتار را به stateها و transitionهای مشخص تقسیم می‌کند و برای UI، workflow و مدیریت وضعیت‌های پیچیده مناسب است."),
+        f("معماری", "Event Driven", "در معماری رویدادمحور، اجزا با eventهای قابل‌انتشار ارتباط دارند. این روش coupling را کاهش می‌دهد اما نیازمند مدیریت ترتیب، تکرار و idempotency است."),
+        f("API", "REST", "REST منابع را با URI و عملیات HTTP مدل می‌کند. API خوب باید قرارداد ورودی، خروجی، خطا، احراز هویت و versioning مشخص داشته باشد."),
+        f("API", "JSON", "JSON قالب متنی ساخت‌یافته برای object، array، string، number، boolean و null است. ورودی JSON خارجی باید قبل از استفاده validate شود."),
+        f("امنیت", "Threat Modeling", "Threat modeling یعنی دارایی‌ها، مرز اعتماد، مهاجم، مسیرهای حمله و پیامدها را قبل از پیاده‌سازی بررسی کنیم. STRIDE یک چارچوب رایج برای دسته‌بندی تهدیدهاست."),
+        f("امنیت", "Least Privilege", "هر component باید فقط حداقل مجوز لازم را داشته باشد. کاهش permission سطح حمله را کم می‌کند و خطای یک جزء را محدودتر می‌سازد."),
+        f("امنیت", "Injection", "SQL Injection، Command Injection و XSS زمانی رخ می‌دهند که داده کنترل‌نشده کاربر به عنوان syntax تفسیر شود. parameterization و encoding مناسب از دفاع‌های اصلی‌اند."),
+        f("امنیت", "Cryptography", "رمزنگاری متقارن برای encryption سریع و کلید مشترک مناسب است؛ رمزنگاری نامتقارن برای تبادل کلید و امضا کاربرد دارد. hash رمزنگاری‌شده یک digest یک‌طرفه است."),
+        f("Git", "Rebase", "Rebase commitهای یک branch را روی پایه جدید بازپخش می‌کند و تاریخچه خطی‌تری می‌سازد. روی branch مشترک باید با احتیاط استفاده شود."),
+        f("Git", "Merge Conflict", "Conflict زمانی رخ می‌دهد که Git نتواند تغییرات را خودکار ترکیب کند. باید بخش‌های متعارض را آگاهانه انتخاب کرد و سپس تست را اجرا کرد."),
+        f("تست", "Property Based Testing", "در property-based testing به‌جای چند مثال ثابت، ورودی‌های متعدد تولید می‌شوند و یک invariant بررسی می‌شود؛ برای الگوریتم‌ها و parserها مفید است."),
+        f("تست", "Regression", "Regression test بررسی می‌کند تغییر جدید رفتار قبلی را خراب نکرده باشد. هر bug مهم بهتر است پس از رفع، یک تست بازدارنده داشته باشد."),
+        f("دیباگ", "Root Cause", "رفع درست باگ باید علت ریشه‌ای را هدف بگیرد، نه فقط علامت را پنهان کند. بازتولید، کوچک‌کردن مثال و بررسی invariantها ابزارهای مهم هستند."),
+        f("مهندسی نرم‌افزار", "Code Review", "Code review باید روی correctness، امنیت، خوانایی، تست‌پذیری، پیچیدگی و اثر تغییر تمرکز کند؛ نه صرفاً سلیقه قالب‌بندی."),
+        f("مهندسی نرم‌افزار", "CI", "Continuous Integration تغییرات را خودکار build و test می‌کند تا خطا زود آشکار شود. lint، unit test و build reproducibility بخش‌های مهم CI هستند."),
+        f("مهندسی نرم‌افزار", "Build Reproducibility", "Build قابل‌تکرار یعنی با ورودی و ابزار یکسان خروجی قابل پیش‌بینی تولید شود. pin کردن نسخه dependencyها و ثبت محیط build به این هدف کمک می‌کند."),
+        f("هوش مصنوعی", "Fine Tuning", "Fine-tuning پارامترهای مدل را با داده هدف تنظیم می‌کند. کیفیت داده، جلوگیری از overfitting و ارزیابی روی داده جداگانه ضروری‌اند."),
+        f("هوش مصنوعی", "Embedding", "Embedding نمایش برداری یک متن یا شیء است که شباهت معنایی را در فضای برداری قابل اندازه‌گیری می‌کند و در retrieval و clustering کاربرد دارد."),
+        f("هوش مصنوعی", "Tool Calling", "در tool calling مدل تصمیم می‌گیرد یک ابزار ساختاریافته را با آرگومان مشخص فراخوانی کند. اعتبارسنجی آرگومان و محدود کردن مجوز ابزار برای امنیت ضروری است."),
+        f("هوش مصنوعی", "Agent", "Agent چرخه‌ای از درک هدف، برنامه‌ریزی، استفاده از ابزار، مشاهده نتیجه و اصلاح برنامه دارد. کنترل حلقه و محدودیت مجوزها برای جلوگیری از رفتار ناخواسته لازم است."),
+        f("هوش مصنوعی", "Evaluation", "ارزیابی مدل باید با مجموعه تست ثابت، معیارهای قابل‌اندازه‌گیری و نمونه‌های خطای واقعی انجام شود. یک پاسخ خوب نباید فقط بر اساس چند مثال انتخاب شود."),
+        f("کامپایلر", "Compiler", "کامپایلر معمولاً منبع را تحلیل نحوی و معنایی می‌کند، یک نمایش میانی می‌سازد، بهینه‌سازی انجام می‌دهد و خروجی هدف تولید می‌کند."),
+        f("کامپایلر", "Parser", "Parser متن را بر اساس grammar به ساختار نحوی تبدیل می‌کند. Lexer توکن‌ها را تولید می‌کند و parser روابط و ساختار آنها را بررسی می‌کند."),
+        f("پایگاه داده", "Transaction", "Transaction مجموعه‌ای از عملیات است که باید ویژگی‌های ACID را تا حد مناسب تضمین کند: atomicity، consistency، isolation و durability."),
+        f("پایگاه داده", "Index", "Index ساختار کمکی برای سریع‌تر شدن query است. هر index هزینه فضای ذخیره‌سازی و معمولاً هزینه عملیات write دارد و باید بر اساس query pattern انتخاب شود."),
+        f("شبکه", "TLS", "TLS کانال ارتباطی را رمزنگاری و اصالت endpoint را با گواهی‌ها بررسی می‌کند. اعتبارسنجی certificate نباید غیرفعال شود."),
+        f("سیستم‌عامل", "Process و Thread", "Process فضای آدرس مستقل دارد؛ Thread مسیر اجرای درون process است و منابع process را به اشتراک می‌گذارد. همزمانی نیازمند مدیریت synchronization و lifecycle است.")
+    )
+
     private data class EmbeddedFact(val domain: String, val title: String, val text: String)
 
     private fun f(domain: String, title: String, text: String) =
@@ -178,6 +232,7 @@ class ShaynCore {
             ShaynIntent.SIMPLE_MATH
         searchEmbeddedScience(text).isNotEmpty() ||
             searchEmbeddedCoding(text).isNotEmpty() ||
+            searchAdvancedCoding(text).isNotEmpty() ||
             ShaynKnowledgeBase.search(text, 1).isNotEmpty() ||
             ShaynKnowledgeRouter.route(text) != null ->
             ShaynIntent.KNOWLEDGE_QUERY
@@ -197,6 +252,15 @@ class ShaynCore {
             .sortedByDescending { it.second }
             .take(3)
             .map { it.first }
+    }
+
+    private fun searchAdvancedCoding(text: String): List<EmbeddedFact> {
+        val q = normalize(text)
+        val tokens = q.split(" ").filter { it.length >= 2 }
+        return advancedCoding.map { fact ->
+            val haystack = normalize(fact.domain + " " + fact.title + " " + fact.text)
+            fact to tokens.count { haystack.contains(it) }
+        }.filter { it.second > 0 }.sortedByDescending { it.second }.take(4).map { it.first }
     }
 
     private fun searchEmbeddedScience(text: String): List<EmbeddedFact> {

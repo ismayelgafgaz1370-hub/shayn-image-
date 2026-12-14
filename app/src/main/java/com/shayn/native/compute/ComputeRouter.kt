@@ -6,12 +6,13 @@ class ComputeRouter {
             .filter { !request.sensitive || it.kind == ComputeKind.LOCAL || it.trusted }
             .filter { it.kind == ComputeKind.LOCAL || !it.endpoint.isNullOrBlank() }
             .sortedWith(
-                compareByDescending<ComputeNode> { it.kind == ComputeKind.LOCAL && request.sensitive }
-                    .thenByDescending { it.trusted }
+                compareByDescending<ComputeNode> { request.sensitive && it.kind == ComputeKind.LOCAL }
+                    .thenByDescending { !request.sensitive && it.kind != ComputeKind.LOCAL }
                     .thenBy { it.loadPercent }
                     .thenBy { it.latencyMs }
                     .thenByDescending { it.tokensPerSecond }
                     .thenByDescending { it.vramGb }
+                    .thenByDescending { it.trusted }
             )
     }
 }

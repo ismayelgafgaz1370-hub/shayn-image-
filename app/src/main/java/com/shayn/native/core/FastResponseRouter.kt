@@ -81,7 +81,7 @@ class FastResponseRouter(
             .trim()
 
         if (expression.isEmpty() || expression.length > 80) return null
-        if (!Regex("^[0-9+\\-*/%.()\\\s]+$").matches(expression)) return null
+        if (!Regex("^[0-9+\\-*/%.()\\s]+$").matches(expression)) return null
         if (!Regex("[0-9]").containsMatchIn(expression)) return null
 
         return try {

@@ -6,7 +6,6 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.shayn.app.core.ShaynCore
-import com.shayn.app.core.ShaynGitHubClient
 import com.shayn.app.core.ShaynModelClient
 import kotlinx.coroutines.launch
 import org.json.JSONArray
@@ -21,16 +20,13 @@ class ChatViewModel(context: Context) : ViewModel() {
     private val appContext=context.applicationContext
     private val core=ShaynCore()
     private val model=ShaynModelClient(appContext)
-    private val github=ShaynGitHubClient().apply {
-        val p=appContext.getSharedPreferences("shayn_github", Context.MODE_PRIVATE)
-        token=p.getString("token","") ?: ""
-        repository=p.getString("repository","ismayelgafgaz1370-hub/shayn-image-") ?: "ismayelgafgaz1370-hub/shayn-image-"
-        branch=p.getString("branch","main") ?: "main"
-    }
+    private val selfEditor=ShaynSelfEditor(appContext)
     fun send(text:String){
         val t=text.trim(); if(t.isEmpty()||modelBusy)return
         state=state.copy(messages=state.messages+ChatMessage(nextId++,t,true))
-        if(isCodeCommand(t)){ modelBusy=true; viewModelScope.launch { val result=runCodeCommand(t); state=state.copy(messages=state.messages+ChatMessage(nextId++,result,false)); modelBusy=false }; return }
+        if(isSelfCommand(t)){ modelBusy=true; viewModelScope.launch { val result=runSelfCommand(t); state=state.copy(messages=state.messages+ChatMessage(nextId++,result,false)); modelBusy=false }; return }
+        val selfReply=selfEditor.match(t)
+        if(selfReply!=null){ state=state.copy(messages=state.messages+ChatMessage(nextId++,selfReply,false)); return }
         val local=core.respond(t)
         if(local.intent!=com.shayn.app.core.ShaynIntent.UNKNOWN){ state=state.copy(messages=state.messages+ChatMessage(nextId++,local.text,false)); return }
         modelBusy=true
@@ -39,30 +35,33 @@ class ChatViewModel(context: Context) : ViewModel() {
             state=state.copy(messages=state.messages+ChatMessage(nextId++,answer?:"برای پاسخ هوشمند، کلید مدل را در تنظیمات شاین وارد کن.",false)); modelBusy=false
         }
     }
-    private fun isCodeCommand(t:String)=listOf("کد","فایل","مخزن","گیتهاب","تغییر بده","اصلاح کن","درستش کن","اضافه کن","حذف کن").any{t.contains(it)}
-    private suspend fun runCodeCommand(instruction:String):String=try{
-        if(github.token.isBlank()) return "برای اینکه بتوانم کدهای خودم را بخوانم و تغییر بدهم، اول کلید GitHub را در تنظیمات توسعه شاین وارد کن."
-        val files=github.listFiles().filter{it.endsWith(".kt")||it.endsWith(".kts")||it.endsWith(".xml")||it.endsWith(".gradle")||it.endsWith(".json")||it.endsWith(".md")}.take(400)
-        val selector="""تو مدیر کد شاین هستی. فقط JSON معتبر بده: {"paths":["مسیر فایل"],"summary":"خلاصه"}. از فهرست زیر فایل‌های لازم را انتخاب کن.\n${files.joinToString("\n")}\nدستور: $instruction""".trimIndent()
-        val selected=parseJson(model.ask(listOf(true to selector),"فقط JSON معتبر.") ?: return "مدل پاسخ نداد.")
-        val paths=selected.optJSONArray("paths") ?: JSONArray(); if(paths.length()==0)return "فایل مناسب پیدا نشد."
-        val source=buildString{for(i in 0 until paths.length()){val p=paths.getString(i);val f=github.getFile(p);append("\n--- FILE: $p ---\n").append(f.content)}}
-        val editor="""دستور را روی کد اعمال کن. فقط JSON معتبر: {"summary":"...","files":[{"path":"...","operations":[{"find":"متن دقیق موجود","replace":"متن جدید"}],"message":"..."}]}. فقط replace دقیق انجام بده و حداقل تغییر لازم را ایجاد کن.\nدستور: $instruction\nکدها:\n$source""".trimIndent()
-        val plan=parseJson(model.ask(listOf(true to editor),"فقط JSON معتبر.") ?: return "مدل نتوانست تغییر را تولید کند.")
-        val changed=plan.optJSONArray("files") ?: JSONArray(); if(changed.length()==0)return "هیچ تغییری تولید نشد."
-        var lastCommit="نامشخص"
-        for(i in 0 until changed.length()){
-            val item=changed.getJSONObject(i); val path=item.getString("path"); val file=github.getFile(path); var updated=file.content; val ops=item.optJSONArray("operations") ?: JSONArray()
-            for(j in 0 until ops.length()){val op=ops.getJSONObject(j);val find=op.getString("find");val replace=op.getString("replace");require(updated.contains(find)){"متن موردنظر در $path پیدا نشد."};updated=updated.replace(find,replace)}
-            if(updated!=file.content)lastCommit=github.updateFile(path,updated,item.optString("message","Shayn: update $path"))
-        }
-        "انجام شد.\n${plan.optString("summary","کد به‌روزرسانی شد.")}\nفایل‌های تغییرکرده: ${changed.length()}\nCommit: $lastCommit"
-    }catch(e:Exception){"تغییر کد انجام نشد: ${e.message?:"خطای نامشخص"}"}
-    private fun parseJson(raw:String):JSONObject=JSONObject(raw.trim().removePrefix("```json").removePrefix("```").removeSuffix("```").trim())
+    private fun isSelfCommand(t:String)=listOf(
+        "خودت رو تغییر بده","خودت را تغییر بده","خودت رو اصلاح کن","خودت را اصلاح کن",
+        "رفتارت رو تغییر بده","رفتارت را تغییر بده","قانون جدید","قوانین خودت",
+        "کد خودت","خودت را به‌روزرسانی کن","خودت رو به‌روزرسانی کن"
+    ).any{t.contains(it)}
+
+    private suspend fun runSelfCommand(instruction:String):String=try{
+        val current=selfEditor.snapshot()
+        val prompt="""تو مدیر تغییرات داخلی شاین هستی.
+فقط JSON معتبر بده با این ساختار:
+{"summary":"...","add_rules":[{"trigger":"...","response":"..."}],"remove_rules":["..."],"system_addition":"..."}
+فقط قابلیت‌های رفتاری داخل خود اپ را تغییر بده. کد اجرایی APK را ادعا نکن که درجا کامپایل شده است.
+اگر دستور درباره رفتار جدید است، یک قانون دقیق و کوتاه بساز.
+اگر لازم نیست system_addition تغییر کند، مقدار فعلی را نگه دار.
+وضعیت فعلی:
+${current}
+دستور کاربر:
+${instruction}""".trimIndent()
+        val answer=model.ask(listOf(true to prompt),"فقط JSON معتبر.") ?: return "برای تغییر هوشمند رفتار خودم، ابتدا اتصال مدل هوش مصنوعی را در تنظیمات شاین فعال کن."
+        val plan=parseJson(answer)
+        val change=selfEditor.applyPlan(plan)
+        if(change.changed==0) "تغییری لازم نبود؛ وضعیت داخلی شاین همان قبلی است."
+        else "انجام شد.\n${change.summary}\nتعداد تغییرات داخلی: ${change.changed}\nاین تغییر در فضای داخلی خود دستگاه ذخیره شد و از این لحظه در رفتار شاین فعال است."
+    }catch(e:Exception){"تغییر داخلی انجام نشد: ${e.message?: "خطای نامشخص"}"}
+
     fun setModelConfig(e:String,k:String,m:String){model.endpoint=e;model.apiKey=k;model.model=m}
     fun getModelConfig()=Triple(model.endpoint,model.apiKey,model.model)
-    fun setGitHubConfig(token:String,repo:String,branch:String){github.token=token.trim();github.repository=repo.trim();github.branch=branch.trim();appContext.getSharedPreferences("shayn_github",Context.MODE_PRIVATE).edit().putString("token",github.token).putString("repository",github.repository).putString("branch",github.branch).apply()}
-    fun getGitHubConfig()=Triple(github.token,github.repository,github.branch)
     fun newChat(){val id=(chats.size+1).toString();chats=listOf(ChatSummary(id,"گفتگوی جدید"))+chats;selectedChatId=id;state=ChatState()}
     fun selectChat(id:String){selectedChatId=id;state=ChatState()}
 }

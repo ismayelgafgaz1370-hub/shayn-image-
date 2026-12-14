@@ -59,6 +59,7 @@ class IndependentSearchEngine {
         mediaSites.forEach { (name, domain) -> jobs += name to suspend { googleNews("site:" + domain + " " + clean) } }
         referenceSites.forEach { (name, domain) -> jobs += name to suspend { googleNews("site:" + domain + " " + clean) } }
         if (looksLikeRecords(clean)) jobs += "Guinness World Records" to suspend { googleNews("site:guinnessworldrecords.com " + clean) }
+        if (looksLikeCinema(clean)) cinemaSites.forEach { (name, domain) -> jobs += name to suspend { googleNews("site:" + domain + " " + clean) } }
         shoppingSites.forEach { (name, domain) -> jobs += name to suspend { googleNews("site:" + domain + " " + clean) } }
         if (looksLikeTravel(clean)) travelSites.forEach { (name, domain) -> jobs += name to suspend { googleNews("site:" + domain + " " + clean) } }
         rssSources.forEach { (name, feed) -> jobs += name to suspend { rssFeed(feed, name) } }
@@ -323,6 +324,9 @@ class IndependentSearchEngine {
         }
     }
 
+    private fun looksLikeCinema(q: String): Boolean =
+        listOf("بازیگر", "بازیگران", "بازیگری", "سینما", "فیلم", "کارگردان", "سریال", "هنرمند", "بازیگر ایرانی", "iranian actor", "cinema", "film").any(q.lowercase(Locale.ROOT)::contains)
+
     private fun looksLikeRecords(q: String): Boolean =
         listOf("گینس", "رکورد جهانی", "رکوردهای جهان", "world record", "guinness", "guinness world records").any(q.lowercase(Locale.ROOT)::contains)
 
@@ -532,6 +536,14 @@ class IndependentSearchEngine {
             "MoboNews" to "mobonews.net",
             "19Kala" to "19kala.com",
             "Kalatik" to "kalatik.com"
+        )
+
+        private val cinemaSites = listOf(
+            "IMDb" to "imdb.com",
+            "The Movie Database" to "themoviedb.org",
+            "Iranian Movies" to "iranianmovies.com",
+            "Cinematicket" to "cinematicket.org",
+            "Filmnet" to "filmnet.ir"
         )
 
         private val travelSites = listOf(

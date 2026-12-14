@@ -37,10 +37,30 @@ class ChatViewModel(context:Context) {
             buildList {
                 for (i in 0 until a.length()) {
                     val o = a.getJSONObject(i)
-                    add(ChatMessage(o.getLong("id"), o.getString("text"), o.getBoolean("user"), imageUrls = buildList {
-                        val images = o.optJSONArray("images") ?: JSONArray()
-                        for (j in 0 until images.length()) add(images.optString(j))
-                    }.filter { it.isNotBlank() }))
+                    add(ChatMessage(
+                        id = o.getLong("id"),
+                        text = o.getString("text"),
+                        fromUser = o.getBoolean("user"),
+                        imageUrls = buildList {
+                            val images = o.optJSONArray("images") ?: JSONArray()
+                            for (j in 0 until images.length()) add(images.optString(j))
+                        }.filter { it.isNotBlank() },
+                        chartTitle = o.optString("chartTitle").takeIf { it.isNotBlank() },
+                        chartPoints = buildList {
+                            val points = o.optJSONArray("chartPoints") ?: JSONArray()
+                            for (j in 0 until points.length()) {
+                                val p = points.optJSONObject(j) ?: continue
+                                add(ChatChartPoint(p.optString("label"), p.optDouble("value", Double.NaN)))
+                            }
+                        }.filter { it.label.isNotBlank() && it.value.isFinite() },
+                        sources = buildList {
+                            val src = o.optJSONArray("sources") ?: JSONArray()
+                            for (j in 0 until src.length()) {
+                                val s = src.optJSONObject(j) ?: continue
+                                add(ChatSource(s.optString("name"), s.optString("url")))
+                            }
+                        }.filter { it.name.isNotBlank() && it.url.isNotBlank() }
+                    ))
                 }
             }
         } catch (_: Exception) { emptyList() }
@@ -54,6 +74,9 @@ class ChatViewModel(context:Context) {
                 put("text", m.text)
                 put("user", m.fromUser)
                 put("images", JSONArray(m.imageUrls))
+                put("chartTitle", m.chartTitle ?: "")
+                put("chartPoints", JSONArray().apply { m.chartPoints.forEach { p -> put(JSONObject().apply { put("label", p.label); put("value", p.value) }) } })
+                put("sources", JSONArray().apply { m.sources.forEach { s -> put(JSONObject().apply { put("name", s.name); put("url", s.url) }) } })
             })
         }
         chatPrefs.edit().putString("messages", a.toString()).apply()
@@ -106,7 +129,7 @@ class ChatViewModel(context:Context) {
             try {
                 val result=core.respond(ShaynTask(prompt=t, history=history))
                 updateState(state.copy(
-                    messages=state.messages.dropLast(1)+ChatMessage(pending.id,result.text,false,imageUrls=result.imageUrls),
+                    messages=state.messages.dropLast(1)+ChatMessage(pending.id,result.text,false,imageUrls=result.imageUrls,chartTitle=result.chartTitle,chartPoints=result.chartPoints.map { ChatChartPoint(it.label,it.value) },sources=result.sources.map { ChatSource(it.first,it.second) }),
                     busy=false,
                     status=null
                 ))

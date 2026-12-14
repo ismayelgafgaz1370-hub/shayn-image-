@@ -1,4 +1,4 @@
-package com.shayn.native.chat
+package com.shayn.app.chat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*

@@ -4,6 +4,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.shayn.app.llm.ShaynLocalBrain
+import com.shayn.app.compute.ComputeRequest
+import com.shayn.app.compute.ShaynComputeGateway
 import kotlinx.coroutines.*
 class ChatViewModel(context:Context) {
     var state by mutableStateOf(ChatState()); private set
@@ -12,6 +14,7 @@ class ChatViewModel(context:Context) {
     private var nextId=1L
     private val scope=CoroutineScope(SupervisorJob()+Dispatchers.Main.immediate)
     private val brain=ShaynLocalBrain(context.applicationContext)
+    private val computeGateway=ShaynComputeGateway(brain)
     fun send(text:String){
         val t=text.trim(); if(t.isEmpty()||state.busy)return
         val user=ChatMessage(nextId++,t,true)
@@ -26,7 +29,7 @@ class ChatViewModel(context:Context) {
                 }
             }
             try {
-                val answer=brain.answer(t,history)
+                val answer=computeGateway.complete(ComputeRequest(prompt=t, history=history)).text
                 state=state.copy(messages=state.messages.dropLast(1)+ChatMessage(pending.id,answer,false),busy=false,status=null)
             } catch(e:Exception) {
                 val msg=e.message ?: "خطای نامشخص"

@@ -63,6 +63,15 @@ fun ChatScreen(state: ChatState, onMenu: () -> Unit, onSend: (String) -> Unit, o
                 Modifier.fillMaxWidth().padding(start = 6.dp, end = 6.dp, top = 5.dp, bottom = 5.dp),
                 verticalAlignment = Alignment.Bottom
             ) {
+                IconButton(onClick = {
+                    if (draft.isNotBlank()) {
+                        onSend(draft)
+                        draft = ""
+                    }
+                }) {
+                    Icon(if (draft.isBlank()) Icons.Default.Mic else Icons.Default.Send, "ارسال")
+                }
+                IconButton(onClick = {}) { Icon(Icons.Default.AttachFile, "افزودن فایل") }
                 OutlinedTextField(
                     value = draft,
                     onValueChange = { draft = it },
@@ -74,15 +83,6 @@ fun ChatScreen(state: ChatState, onMenu: () -> Unit, onSend: (String) -> Unit, o
                         unfocusedBorderColor = MaterialTheme.colorScheme.surface
                     )
                 )
-                IconButton(onClick = {}) { Icon(Icons.Default.AttachFile, "افزودن فایل") }
-                IconButton(onClick = {
-                    if (draft.isNotBlank()) {
-                        onSend(draft)
-                        draft = ""
-                    }
-                }) {
-                    Icon(if (draft.isBlank()) Icons.Default.Mic else Icons.Default.Send, "ارسال")
-                }
             }
         }
     }

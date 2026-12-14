@@ -12,6 +12,8 @@ import java.util.Locale
 import java.util.regex.Pattern
 import java.text.SimpleDateFormat
 
+data class SearchChartPoint(val label: String, val value: Double)
+
 data class SearchResult(
     val title: String,
     val url: String,
@@ -19,7 +21,8 @@ data class SearchResult(
     val source: String,
     val imageUrl: String? = null,
     val publishedAt: Long? = null,
-    val score: Double = 0.0
+    val score: Double = 0.0,
+    val chartPoints: List<SearchChartPoint> = emptyList()
 )
 
 data class SearchReport(
@@ -37,7 +40,8 @@ class IndependentSearchEngine {
         val snippet: String,
         val source: String,
         val imageUrl: String? = null,
-        val publishedAt: Long? = null
+        val publishedAt: Long? = null,
+        val chartPoints: List<SearchChartPoint> = emptyList()
     )
 
     suspend fun search(query: String, limit: Int = 8): SearchReport = coroutineScope {
@@ -54,7 +58,10 @@ class IndependentSearchEngine {
         iranianSites.forEach { (name, domain) -> jobs += name to suspend { googleNews("site:" + domain + " " + clean) } }
         mediaSites.forEach { (name, domain) -> jobs += name to suspend { googleNews("site:" + domain + " " + clean) } }
         rssSources.forEach { (name, feed) -> jobs += name to suspend { rssFeed(feed, name) } }
-        if (looksLikeCrypto(clean)) jobs += "CoinGecko" to suspend { crypto(clean) }
+        if (looksLikeCrypto(clean)) {
+            jobs += "CoinGecko" to suspend { crypto(clean) }
+            jobs += "CoinPaprika" to suspend { cryptoPaprika(clean) }
+        }
         if (looksLikeWeather(clean)) jobs += "Open-Meteo" to suspend { weather(clean) }
 
         val results = jobs.map { (name, task) ->
@@ -159,7 +166,13 @@ class IndependentSearchEngine {
 
     private fun crypto(query: String): List<RawResult> {
         val symbol = Regex("\\b(bitcoin|btc|ethereum|eth|solana|sol|tether|usdt)\\b", RegexOption.IGNORE_CASE)
-            .find(query)?.value?.lowercase() ?: return emptyList()
+            .find(query)?.value?.lowercase() ?: when {
+                query.contains("بیت کوین") -> "bitcoin"
+                query.contains("اتریوم") -> "ethereum"
+                query.contains("سولانا") -> "solana"
+                query.contains("تتر") -> "tether"
+                else -> return emptyList()
+            }
         val id = when (symbol) {
             "btc", "bitcoin" -> "bitcoin"
             "eth", "ethereum" -> "ethereum"
@@ -171,8 +184,44 @@ class IndependentSearchEngine {
         val usd = coin.optDouble("usd", Double.NaN)
         val irr = coin.optDouble("irr", Double.NaN)
         val change = coin.optDouble("usd_24h_change", Double.NaN)
+        val chart = runCatching { cryptoChart(id) }.getOrElse { emptyList() }
         val text = "قیمت فعلی " + id + ": USD=" + usd + "، IRR=" + irr + "، تغییر ۲۴ساعته=" + change + "%"
-        return listOf(RawResult("قیمت " + id, "https://www.coingecko.com/en/coins/" + id, text, "CoinGecko", null, System.currentTimeMillis()))
+        return listOf(RawResult("قیمت " + id, "https://www.coingecko.com/en/coins/" + id, text, "CoinGecko", null, System.currentTimeMillis(), chart))
+    }
+
+    private fun cryptoChart(id: String): List<SearchChartPoint> {
+        val json = get("https://api.coingecko.com/api/v3/coins/" + id + "/market_chart?vs_currency=usd&days=1&interval=hourly")
+        val prices = json.optJSONArray("prices") ?: return emptyList()
+        val format = SimpleDateFormat("HH:mm", Locale.US)
+        return buildList {
+            for (i in 0 until prices.length()) {
+                val row = prices.optJSONArray(i) ?: continue
+                val time = row.optLong(0, -1L)
+                val value = row.optDouble(1, Double.NaN)
+                if (time > 0 && value.isFinite()) add(SearchChartPoint(format.format(java.util.Date(time)), value))
+            }
+        }.takeLast(24)
+    }
+
+    private fun cryptoPaprika(query: String): List<RawResult> {
+        val symbol = Regex("\\b(bitcoin|btc|ethereum|eth|solana|sol)\\b", RegexOption.IGNORE_CASE)
+            .find(query)?.value?.lowercase() ?: when {
+                query.contains("بیت کوین") -> "bitcoin"
+                query.contains("اتریوم") -> "ethereum"
+                query.contains("سولانا") -> "solana"
+                else -> return emptyList()
+            }
+        val id = when (symbol) {
+            "btc", "bitcoin" -> "btc-bitcoin"
+            "eth", "ethereum" -> "eth-ethereum"
+            else -> "sol-solana"
+        }
+        val json = get("https://api.coinpaprika.com/v1/tickers/" + id)
+        val coin = json.optJSONObject("quotes")?.optJSONObject("USD") ?: return emptyList()
+        val usd = coin.optDouble("price", Double.NaN)
+        val change = coin.optDouble("percent_change_24h", Double.NaN)
+        val text = "تأیید CoinPaprika: USD=" + usd + "، تغییر ۲۴ساعته=" + change + "%"
+        return listOf(RawResult("تأیید قیمت " + id, "https://coinpaprika.com/coin/" + id + "/", text, "CoinPaprika", null, System.currentTimeMillis()))
     }
 
     private fun weather(query: String): List<RawResult> {
@@ -221,7 +270,8 @@ class IndependentSearchEngine {
             source = result.source,
             imageUrl = result.imageUrl,
             publishedAt = result.publishedAt,
-            score = matches.toDouble() / terms.size.coerceAtLeast(1) + sourceBoost + freshnessBoost(result.publishedAt)
+            score = matches.toDouble() / terms.size.coerceAtLeast(1) + sourceBoost + freshnessBoost(result.publishedAt),
+            chartPoints = result.chartPoints
         )
     }
 

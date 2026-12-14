@@ -7,6 +7,8 @@ import com.shayn.app.llm.ConversationContext
 import com.shayn.app.llm.ResponseVerifier
 import com.shayn.app.llm.ReasoningRouter
 import com.shayn.app.llm.ShaynMemoryStore
+import com.shayn.app.search.IndependentSearchEngine
+import com.shayn.app.search.SearchIntentDetector
 
 data class ShaynTask(
     val prompt: String,
@@ -25,7 +27,9 @@ class ShaynCore(
     private val memory: ShaynMemoryStore,
     private val context: ConversationContext = ConversationContext(),
     private val reasoning: ReasoningRouter = ReasoningRouter(),
-    private val verifier: ResponseVerifier = ResponseVerifier()
+    private val verifier: ResponseVerifier = ResponseVerifier(),
+    private val searchEngine: IndependentSearchEngine = IndependentSearchEngine(),
+    private val searchIntent: SearchIntentDetector = SearchIntentDetector()
 ) {
     suspend fun respond(task: ShaynTask): ShaynCoreResult {
         val prompt = task.prompt.trim()
@@ -38,9 +42,26 @@ class ShaynCore(
 
         val enrichedHistory = selected.map { it.fromUser to it.text }
 
+        val effectivePrompt = if (searchIntent.needsSearch(prompt)) {
+            val report = searchEngine.search(prompt)
+            val evidence = report.results.joinToString("\n") {
+                "- " + it.title + " | " + it.source + " | " + it.url + "\n  " + it.snippet
+            }
+            if (evidence.isBlank()) {
+                "جستجوی مستقل شاین انجام شد اما منبع قابل استفاده‌ای برنگشت. پاسخ را حدس نزن و این محدودیت را صادقانه بیان کن.\n\nپرسش کاربر: " + prompt
+            } else {
+                "از شاین خواسته شده است بر پایه نتایج جستجوی مستقل پاسخ بدهد.\nمنابع بررسی‌شده: " +
+                    report.sourcesSucceeded.joinToString(", ") +
+                    "\n\nنتایج جستجو:\n" + evidence +
+                    "\n\nپرسش کاربر:\n" + prompt
+            }
+        } else {
+            prompt
+        }
+
         val result: ComputeResult = gateway.complete(
             ComputeRequest(
-                prompt = prompt,
+                prompt = effectivePrompt,
                 history = enrichedHistory,
                 sensitive = task.sensitive,
                 maxTokens = plan.maxTokens

@@ -52,12 +52,12 @@ class FastResponseRouter(
             .trim()
             .lowercase(Locale.ROOT)
 
-        if (!Regex("^(اسم|نام)\s+(من\s+)?(چیه|چیست|چی|یادت هست|یادت میاد)\??$").matches(normalized)) {
+        if (!Regex("^(اسم|نام)\\s+(من\\s+)?(چیه|چیست|چی|یادت هست|یادت میاد)\\??$").matches(normalized)) {
             return null
         }
 
         val context = memory.context()
-        val name = Regex("نام کاربر:\s*(.+)").find(context)?.groupValues?.getOrNull(1)?.trim()
+        val name = Regex("نام کاربر:\\s*(.+)").find(context)?.groupValues?.getOrNull(1)?.trim()
         return if (!name.isNullOrBlank()) "اسمت $name هست." else "هنوز اسمت رو در حافظه‌ام ندارم."
     }
 
@@ -81,7 +81,7 @@ class FastResponseRouter(
             .trim()
 
         if (expression.isEmpty() || expression.length > 80) return null
-        if (!Regex("^[0-9+\\-*/%.()\\s]+$").matches(expression)) return null
+        if (!Regex("^[0-9+\\-*/%.()\\\s]+$").matches(expression)) return null
         if (!Regex("[0-9]").containsMatchIn(expression)) return null
 
         return try {

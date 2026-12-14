@@ -16,16 +16,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.dp
 
 @Composable
 fun ChatScreen(state: ChatState, onMenu: () -> Unit, onSend: (String) -> Unit, onNewChat: () -> Unit) {
     var draft by remember { mutableStateOf("") }
     val list = rememberLazyListState()
-    LaunchedEffect(state.messages.lastOrNull()?.id) {
-        if (state.messages.isNotEmpty()) { kotlinx.coroutines.yield(); list.animateScrollToItem(state.messages.lastIndex, -72) }
+    val visibleMessages = remember(state.messages) { state.messages.filterNot { it.pending } }
+
+    LaunchedEffect(visibleMessages.lastOrNull()?.id) {
+        if (visibleMessages.isNotEmpty()) {
+            kotlinx.coroutines.yield()
+            list.animateScrollToItem(visibleMessages.lastIndex)
+        }
     }
+
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onMenu) { Icon(Icons.Default.Menu, "منو") }
@@ -33,14 +39,20 @@ fun ChatScreen(state: ChatState, onMenu: () -> Unit, onSend: (String) -> Unit, o
             IconButton(onClick = onNewChat) { Icon(Icons.Default.Add, "گفتگوی جدید") }
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            if (state.messages.isEmpty()) {
+            if (visibleMessages.isEmpty()) {
                 Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                     Text("شاین", style = MaterialTheme.typography.displaySmall)
-                    Spacer(Modifier.height(8.dp)); Text("چه کمکی از دستم برمی‌آید؟")
+                    Spacer(Modifier.height(8.dp))
+                    Text("چه کمکی از دستم برمی‌آید؟")
                 }
             } else {
-                LazyColumn(state = list, modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 16.dp)) {
-                    items(state.messages.filterNot { it.pending }, key = { it.id }) { MessageBubble(it) }
+                LazyColumn(
+                    state = list,
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(vertical = 16.dp)
+                ) {
+                    items(visibleMessages, key = { it.id }) { MessageBubble(it) }
                 }
             }
         }
@@ -49,7 +61,7 @@ fun ChatScreen(state: ChatState, onMenu: () -> Unit, onSend: (String) -> Unit, o
         }
         state.status?.let { status ->
             val downloading = status.contains("در حال دانلود")
-            val percent = Regex("""(\d+)%""").find(status)?.groupValues?.getOrNull(1)?.toFloatOrNull()?.div(100f)
+            val percent = Regex("""(d+)%""").find(status)?.groupValues?.getOrNull(1)?.toFloatOrNull()?.div(100f)
             Surface(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
                 shape = RoundedCornerShape(14.dp),
@@ -120,6 +132,7 @@ fun ChatScreen(state: ChatState, onMenu: () -> Unit, onSend: (String) -> Unit, o
         }
     }
 }
+
 @Composable
 private fun MessageBubble(m: ChatMessage) {
     val context = LocalContext.current

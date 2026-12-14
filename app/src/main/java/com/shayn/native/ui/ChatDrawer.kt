@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -23,14 +23,14 @@ fun ChatDrawer(
     onClose: () -> Unit
 ) {
     val actions = listOf(
-        DrawerAction("search", "جستجو", Icons.Default.Search),
-        DrawerAction("projects", "پروژه‌ها", Icons.Default.Folder),
-        DrawerAction("tools", "ابزارها", Icons.Default.Extension),
-        DrawerAction("files", "فایل‌ها", Icons.Default.AttachFile),
-        DrawerAction("personalization", "شخصی‌سازی", Icons.Default.Palette),
-        DrawerAction("permissions", "دسترسی‌ها", Icons.Default.Security),
-        DrawerAction("wallet", "کیف پول", Icons.Default.AccountBalanceWallet),
-        DrawerAction("settings", "تنظیمات", Icons.Default.Settings)
+        DrawerAction("search", "جستجو", Icons.Outlined.Search),
+        DrawerAction("projects", "پروژه‌ها", Icons.Outlined.Folder),
+        DrawerAction("tools", "ابزارها", Icons.Outlined.Extension),
+        DrawerAction("files", "فایل‌ها", Icons.Outlined.AttachFile),
+        DrawerAction("personalization", "شخصی‌سازی", Icons.Outlined.Palette),
+        DrawerAction("permissions", "دسترسی‌ها", Icons.Outlined.Security),
+        DrawerAction("wallet", "کیف پول", Icons.Outlined.AccountBalanceWallet),
+        DrawerAction("settings", "تنظیمات", Icons.Outlined.Settings)
     )
 
     Surface(
@@ -41,12 +41,12 @@ fun ChatDrawer(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("شاین", style = MaterialTheme.typography.titleLarge)
                 IconButton(onClick = onClose) {
-                    Icon(Icons.Default.Close, "بستن")
+                    Icon(Icons.Outlined.Close, "بستن")
                 }
             }
 
             Button(onClick = onNewChat, modifier = Modifier.fillMaxWidth()) {
-                Icon(Icons.Default.Add, null)
+                Icon(Icons.Outlined.Add, null)
                 Spacer(Modifier.width(8.dp))
                 Text("گفتگوی جدید")
             }
@@ -77,7 +77,7 @@ fun ChatDrawer(
                         label = { Text(chat.title, maxLines = 1) },
                         selected = chat.id == selectedId,
                         onClick = { onSelect(chat.id) },
-                        icon = { Icon(Icons.Default.ChatBubbleOutline, null) }
+                        icon = { Icon(Icons.Outlined.ChatBubbleOutline, null) }
                     )
                 }
             }

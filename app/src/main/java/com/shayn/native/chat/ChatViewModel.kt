@@ -17,21 +17,22 @@ class ChatViewModel(context:Context) {
         val user=ChatMessage(nextId++,t,true)
         val history=state.messages.map{it.fromUser to it.text}
         val pending=ChatMessage(nextId++,"در حال آماده‌سازی پاسخ…",false,true)
-        state=state.copy(messages=state.messages+user+pending,busy=true,status="در حال فکر کردن")
+        state=state.copy(messages=state.messages+user+pending,busy=true,status="در حال آماده‌سازی مدل…")
         scope.launch {
-            try {
-                state=state.copy(status=brain.modelStatus())
-                val statusJob=launch {
-                    while (isActive) {
-                        state=state.copy(status=brain.modelStatus())
-                        delay(400)
-                    }
+            val statusJob=launch {
+                while (isActive) {
+                    state=state.copy(status=brain.modelStatus())
+                    delay(250)
                 }
-                val answer=try { brain.answer(t,history) } finally { statusJob.cancel() }
+            }
+            try {
+                val answer=brain.answer(t,history)
                 state=state.copy(messages=state.messages.dropLast(1)+ChatMessage(pending.id,answer,false),busy=false,status=null)
             } catch(e:Exception) {
                 val msg=e.message ?: "خطای نامشخص"
                 state=state.copy(messages=state.messages.dropLast(1)+ChatMessage(pending.id,"پاسخ‌گویی با خطا روبه‌رو شد: "+msg,false),busy=false,status=null)
+            } finally {
+                statusJob.cancel()
             }
         }
     }

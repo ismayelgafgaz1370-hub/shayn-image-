@@ -64,6 +64,10 @@ class IndependentSearchEngine {
             jobs += "CoinPaprika" to suspend { cryptoPaprika(clean) }
         }
         if (looksLikeWeather(clean)) jobs += "Open-Meteo" to suspend { weather(clean) }
+        if (looksLikeAcademic(clean)) {
+            jobs += "OpenAlex" to suspend { openAlex(clean) }
+            jobs += "Crossref" to suspend { crossref(clean) }
+        }
 
         val results = jobs.map { (name, task) ->
             async(Dispatchers.IO) { name to runCatching { task() }.getOrElse { emptyList() } }
@@ -275,6 +279,47 @@ class IndependentSearchEngine {
     private fun looksLikeCrypto(q: String): Boolean =
         listOf("ارز دیجیتال", "کریپتو", "بیت کوین", "bitcoin", "btc", "اتریوم", "ethereum", "eth", "تتر", "usdt").any(q.lowercase(Locale.ROOT)::contains)
 
+    private fun looksLikeAcademic(q: String): Boolean =
+        listOf("مقاله", "مقالات", "تحقیق", "تحقیقات", "پژوهش", "پژوهش‌ها", "دانشگاه", "ژورنال", "مقاله علمی", "paper", "papers", "research", "study", "doi", "علمی").any(q.lowercase(Locale.ROOT)::contains)
+
+    private fun openAlex(query: String): List<RawResult> {
+        val encoded = URLEncoder.encode(query, "UTF-8")
+        val json = get("https://api.openalex.org/works?search=" + encoded + "&per-page=5")
+        val rows = json.optJSONArray("results") ?: return emptyList()
+        return buildList {
+            for (i in 0 until rows.length()) {
+                val row = rows.optJSONObject(i) ?: continue
+                val title = row.optString("title").trim()
+                val url = row.optString("doi").ifBlank { row.optString("id") }.trim()
+                if (title.isBlank() || url.isBlank()) continue
+                val authors = row.optJSONArray("authorships")?.let { a ->
+                    (0 until minOf(a.length(), 3)).mapNotNull { a.optJSONObject(it)?.optJSONObject("author")?.optString("display_name")?.takeIf(String::isNotBlank) }.joinToString(", ")
+                }.orEmpty()
+                val year = row.optInt("publication_year", 0)
+                add(RawResult(title, url, "نویسندگان: $authors${if (year > 0) " | سال انتشار: $year" else ""}", "OpenAlex", publishedAt = if (year > 0) SimpleDateFormat("yyyy", Locale.US).parse(year.toString())?.time else null))
+            }
+        }
+    }
+
+    private fun crossref(query: String): List<RawResult> {
+        val encoded = URLEncoder.encode(query, "UTF-8")
+        val json = get("https://api.crossref.org/works?query.bibliographic=" + encoded + "&rows=5")
+        val rows = json.optJSONObject("message")?.optJSONArray("items") ?: return emptyList()
+        return buildList {
+            for (i in 0 until rows.length()) {
+                val row = rows.optJSONObject(i) ?: continue
+                val title = row.optJSONArray("title")?.optString(0)?.trim().orEmpty()
+                val url = row.optString("URL").trim()
+                if (title.isBlank() || url.isBlank()) continue
+                val authors = row.optJSONArray("author")?.let { a ->
+                    (0 until minOf(a.length(), 3)).mapNotNull { a.optJSONObject(it)?.optString("family")?.takeIf(String::isNotBlank) }.joinToString(", ")
+                }.orEmpty()
+                val published = row.optJSONObject("published")?.optJSONArray("date-parts")?.optJSONArray(0)?.optInt(0, 0) ?: 0
+                add(RawResult(title, url, "نویسندگان: $authors${if (published > 0) " | سال انتشار: $published" else ""}", "Crossref", publishedAt = if (published > 0) SimpleDateFormat("yyyy", Locale.US).parse(published.toString())?.time else null))
+            }
+        }
+    }
+
     private fun looksLikeWeather(q: String): Boolean =
         listOf("هوا", "آب و هوا", "آب‌وهوا", "weather", "دما", "بارش", "رطوبت").any(q.lowercase(Locale.ROOT)::contains)
 
@@ -285,6 +330,7 @@ class IndependentSearchEngine {
         val sourceBoost = when {
             result.source == "Wikipedia" -> 0.08
             result.source == "Open-Meteo" || result.source == "CoinGecko" -> 0.30
+            result.source == "OpenAlex" || result.source == "Crossref" -> 0.24
             result.source in iranianSites.map { it.first } -> 0.16
             result.source in mediaSites.map { it.first } -> 0.12
             result.source in referenceSites.map { it.first } -> 0.18

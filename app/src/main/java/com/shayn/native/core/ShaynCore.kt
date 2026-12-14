@@ -88,7 +88,7 @@ class ShaynCore(
         }
 
         val nativeContext = buildString {
-            appendLine("توانایی‌های داخلی فعال شاین: ${nativePlan.capabilities.joinToString(", ")}")
+            appendLine("توانایی‌های داخلی فعال شاین: ${nativePlan.capabilities.joinToString(separator = ", ")}")
             appendLine("راهنمای اجرای داخلی: ${nativePlan.instruction}")
         }
 

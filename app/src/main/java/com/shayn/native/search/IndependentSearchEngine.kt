@@ -10,10 +10,7 @@ import java.net.URLEncoder
 import java.net.URL
 import java.util.Locale
 import java.util.regex.Pattern
-import java.time.ZonedDateTime
-import java.time.Instant
-import java.time.format.DateTimeFormatter
-import java.time.format.DateTimeParseException
+import java.text.SimpleDateFormat
 
 data class SearchResult(
     val title: String,
@@ -77,7 +74,7 @@ class IndependentSearchEngine {
         SearchReport(
             query = clean,
             results = merged,
-            sourcesAttempted = sourceNames,
+            sourcesAttempted = jobs.map { it.first }.distinct(),
             sourcesSucceeded = succeeded,
             latencyMs = System.currentTimeMillis() - started
         )
@@ -271,9 +268,7 @@ class IndependentSearchEngine {
     private fun parseDate(value: String): Long? {
         val v = value.trim()
         if (v.isBlank()) return null
-        return runCatching { ZonedDateTime.parse(v, DateTimeFormatter.RFC_1123_DATE_TIME).toInstant().toEpochMilli() }
-            .recoverCatching { Instant.parse(v).toEpochMilli() }
-            .getOrNull()
+        return runCatching { SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss z", Locale.US).parse(v)?.time }.getOrNull()
     }
 
     private fun get(url: String): org.json.JSONObject = org.json.JSONObject(getText(url))

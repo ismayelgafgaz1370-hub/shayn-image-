@@ -2,6 +2,7 @@ package com.shayn.app.chat
 import android.content.Intent
 import coil.compose.AsyncImage
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.lazy.*
@@ -19,6 +20,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Path
 
 @Composable
 fun ChatScreen(
@@ -190,11 +192,38 @@ private fun MessageBubble(m: ChatMessage) {
                     .padding(16.dp, 11.dp)
             ) { Text(m.text) }
 
+            if (!m.fromUser && !m.pending && m.chartPoints.size >= 2) {
+                Spacer(Modifier.height(10.dp))
+                PriceChart(title = m.chartTitle ?: "نمودار تغییرات قیمت", points = m.chartPoints)
+            }
+
             if (!m.fromUser && !m.pending && m.imageUrls.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.End) {
                     m.imageUrls.forEach { url ->
                         AsyncImage(model = url, contentDescription = "تصویر نتیجه جستجو", modifier = Modifier.fillMaxWidth().heightIn(max = 220.dp).clip(RoundedCornerShape(14.dp)))
+                    }
+                }
+            }
+
+            if (!m.fromUser && !m.pending && m.sources.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                Column(
+                    Modifier.fillMaxWidth().padding(start = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text("منابع", style = MaterialTheme.typography.labelMedium)
+                    m.sources.forEach { source ->
+                        TextButton(
+                            onClick = {
+                                runCatching {
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(source.url)))
+                                }
+                            },
+                            contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp)
+                        ) {
+                            Text(source.name, style = MaterialTheme.typography.labelSmall)
+                        }
                     }
                 }
             }
@@ -253,6 +282,45 @@ private fun TypingDots() {
             horizontalAlignment = Alignment.End
         ) {
             Text(".".repeat(count), style = MaterialTheme.typography.titleLarge)
+        }
+    }
+}
+
+
+@Composable
+private fun PriceChart(title: String, points: List<ChatChartPoint>) {
+    val safe = points.filter { it.value.isFinite() }
+    if (safe.size < 2) return
+    val min = safe.minOf { it.value }
+    val max = safe.maxOf { it.value }
+    val range = (max - min).takeIf { it > 0.0 } ?: 1.0
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        tonalElevation = 1.dp
+    ) {
+        Column(Modifier.padding(12.dp)) {
+            Text(title, style = MaterialTheme.typography.labelLarge)
+            Spacer(Modifier.height(8.dp))
+            Canvas(
+                Modifier.fillMaxWidth().height(170.dp)
+            ) {
+                val path = Path()
+                safe.forEachIndexed { index, point ->
+                    val x = size.width * index / (safe.lastIndex.toFloat())
+                    val y = size.height - ((point.value - min) / range * (size.height - 16f)).toFloat() - 8f
+                    if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                }
+                drawPath(
+                    path = path,
+                    color = MaterialTheme.colorScheme.primary,
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 5f)
+                )
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(safe.first().label, style = MaterialTheme.typography.labelSmall)
+                Text(safe.last().label, style = MaterialTheme.typography.labelSmall)
+            }
         }
     }
 }

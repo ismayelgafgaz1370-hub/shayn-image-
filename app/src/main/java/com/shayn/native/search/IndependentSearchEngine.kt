@@ -73,7 +73,7 @@ class IndependentSearchEngine {
         jobs += "Wikipedia" to suspend { wikipedia(clean) }
         jobs += "DuckDuckGo" to suspend { duckDuckGo(clean) }
         jobs += "Google News" to suspend { googleNews(clean) }
-        queryVariants(clean).forEachIndexed { index, variant -> jobs += "Google Search $index" to suspend { googleNews(variant) } }
+        queryVariants(clean).forEachIndexed { index, variant -> jobs += "Google News Search $index" to suspend { googleNews(variant) } }
         category(clean)?.let { cat -> jobs += "News:" + cat to suspend { googleNews(cat + " " + clean) } }
         if (looksLikeIranianNews(clean)) iranianSites.forEach { (name, domain) -> jobs += name to suspend { googleNews("site:" + domain + " " + clean) } }
         if (looksLikeMedia(clean)) mediaSites.forEach { (name, domain) -> jobs += name to suspend { googleNews("site:" + domain + " " + clean) } }
@@ -378,13 +378,13 @@ class IndependentSearchEngine {
         listOf("بازیگر", "بازیگران", "بازیگری", "سینما", "فیلم", "کارگردان", "سریال", "هنرمند", "بازیگر ایرانی", "iranian actor", "cinema", "film").any(q.lowercase(Locale.ROOT)::contains)
 
     private fun looksLikeNews(q: String): Boolean =
-        listOf("خبر", "اخبار", "آخرین", "امروز", "فوری", "سیاسی", "اقتصادی", "تکنولوژی", "فناوری", "ورزش", "کریپتو", "ارز دیجیتال", "news", "latest", "politics", "economy", "technology", "sports", "crypto").any(q.lowercase(Locale.ROOT)::contains)
+        listOf("خبر", "اخبار", "فوری", "سیاسی", "اقتصادی", "تکنولوژی", "فناوری", "ورزش", "کریپتو", "ارز دیجیتال", "news", "latest news", "breaking news", "politics", "economy", "technology", "sports", "crypto").any(q.lowercase(Locale.ROOT)::contains)
 
     private fun looksLikeRecords(q: String): Boolean =
         listOf("گینس", "رکورد جهانی", "رکوردهای جهان", "world record", "guinness", "guinness world records").any(q.lowercase(Locale.ROOT)::contains)
 
     private fun looksLikeTravel(q: String): Boolean =
-        listOf("بلیط", "بلیت", "پرواز", "هواپیما", "قطار", "اتوبوس", "کشتی", "فری", "شناور", "ترمینال", "فرودگاه", "سفر", "رزرو", "کیش", "تهران").any(q.lowercase(Locale.ROOT)::contains)
+        listOf("بلیط", "بلیت", "پرواز", "هواپیما", "قطار", "اتوبوس", "کشتی", "فری", "شناور", "ترمینال", "فرودگاه", "سفر", "رزرو", "کیش").any(q.lowercase(Locale.ROOT)::contains)
 
     private fun looksLikeWeather(q: String): Boolean =
         listOf("هوا", "آب و هوا", "آب‌وهوا", "weather", "دما", "بارش", "رطوبت").any(q.lowercase(Locale.ROOT)::contains)
@@ -471,7 +471,7 @@ class IndependentSearchEngine {
     }
 
     private fun looksLikeIranianNews(q: String): Boolean =
-        listOf("ایران", "ایرانی", "تهران", "مجلس", "دولت", "رئیس جمهور", "ریال", "تومان").any(q.lowercase(Locale.ROOT)::contains)
+        listOf("ایران", "ایرانی", "مجلس", "دولت", "رئیس جمهور", "ریال", "تومان").any(q.lowercase(Locale.ROOT)::contains)
 
     private fun looksLikeMedia(q: String): Boolean =
         listOf("ویدیو", "ویدئو", "آپارات", "یوتیوب", "اینستاگرام", "video", "youtube", "instagram").any(q.lowercase(Locale.ROOT)::contains)
@@ -480,7 +480,7 @@ class IndependentSearchEngine {
         listOf("رئیس جمهور", "رییس جمهور", "زندگینامه", "بیوگرافی", "رکورد", "نوبل", "champion", "real madrid", "uefa", "fifa", "biography").any(q.lowercase(Locale.ROOT)::contains)
 
     private fun looksLikeShopping(q: String): Boolean =
-        listOf("خرید", "قیمت", "مقایسه قیمت", "دیجی کالا", "ترب", "دیواره", "اسنپ", "تکنولایف", "torob", "digikala").any(q.lowercase(Locale.ROOT)::contains)
+        listOf("خرید", "مقایسه قیمت", "دیجی کالا", "ترب", "دیواره", "اسنپ شاپ", "تکنولایف", "torob", "digikala").any(q.lowercase(Locale.ROOT)::contains)
 
     private fun rssFeed(feed: String, source: String): List<RawResult> {
         val xml = getText(feed)

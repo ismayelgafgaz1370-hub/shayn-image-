@@ -1,4 +1,4 @@
-Shayn drawer minimal icon build trigger 2026-12-14T09:19:00+03:30
-Source commit: 0ae8869d1c8770b159aef747f87d496b00a886b9
+Shayn drawer RTL alignment build trigger 2026-12-14T09:20:00+03:30
+Source commit: c0975583bac3fb928d1d027aa7477fac74f13207
 
-Drawer icons use standard minimal Material outlined icons.
+All drawer actions are RTL aligned, evenly sized, and use consistent icon containers.

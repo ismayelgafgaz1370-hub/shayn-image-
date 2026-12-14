@@ -1,5 +1,6 @@
 package com.shayn.app.ui
 
+import android.Manifest
 import android.content.Intent
 import android.speech.RecognizerIntent
 import android.widget.Toast
@@ -19,13 +20,31 @@ fun ShaynApp(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val vm = remember { ChatViewModel(context) }
     var drawerOpen by remember { mutableStateOf(false) }
+    var attachMenuOpen by remember { mutableStateOf(false) }
 
-    val attachLauncher = rememberLauncherForActivityResult(
+    val fileLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
-        if (uri != null) {
-            Toast.makeText(context, "فایل انتخاب شد؛ تحلیل فایل در مرحله ابزار فایل شاین فعال می‌شود.", Toast.LENGTH_SHORT).show()
-        }
+        if (uri != null) Toast.makeText(context, "فایل انتخاب شد؛ پردازش فایل در مرحله ابزار فایل شاین متصل می‌شود.", Toast.LENGTH_SHORT).show()
+    }
+
+    val photoLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) Toast.makeText(context, "عکس انتخاب شد؛ پردازش تصویر در مرحله ابزار تصویر شاین متصل می‌شود.", Toast.LENGTH_SHORT).show()
+    }
+
+    val cameraLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.TakePicturePreview()
+    ) { bitmap ->
+        if (bitmap != null) Toast.makeText(context, "عکس دوربین گرفته شد؛ پردازش تصویر در مرحله ابزار تصویر شاین متصل می‌شود.", Toast.LENGTH_SHORT).show()
+    }
+
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) cameraLauncher.launch(null)
+        else Toast.makeText(context, "برای استفاده از دوربین، اجازه دوربین را فعال کنید.", Toast.LENGTH_SHORT).show()
     }
 
     val micLauncher = rememberLauncherForActivityResult(
@@ -68,7 +87,12 @@ fun ShaynApp(modifier: Modifier = Modifier) {
                 onMenu = { drawerOpen = true },
                 onSend = vm::send,
                 onNewChat = vm::newChat,
-                onAttach = { attachLauncher.launch(arrayOf("*/*")) },
+                onAttach = { attachMenuOpen = true },
+                attachMenuOpen = attachMenuOpen,
+                onDismissAttachMenu = { attachMenuOpen = false },
+                onPickPhoto = { attachMenuOpen = false; photoLauncher.launch("image/*") },
+                onPickFile = { attachMenuOpen = false; fileLauncher.launch(arrayOf("*/*")) },
+                onCamera = { attachMenuOpen = false; cameraPermissionLauncher.launch(Manifest.permission.CAMERA) },
                 onMic = ::startMic
             )
         }

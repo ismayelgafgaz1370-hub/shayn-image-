@@ -1,23 +1,39 @@
 package com.shayn.app.llm
 
 data class ReasoningPlan(
-    val thinking:Boolean,
-    val maxTokens:Int,
-    val instruction:String
+    val thinking: Boolean,
+    val maxTokens: Int,
+    val instruction: String,
+    val method: ReasoningMethod = ReasoningMethod.MENTAL_MODEL
 )
 
-class ReasoningRouter {
-    fun plan(text:String):ReasoningPlan {
+class ReasoningRouter(
+    private val methodSelector: ReasoningMethodSelector = ReasoningMethodSelector()
+) {
+    fun plan(text: String): ReasoningPlan {
         val t = text.trim()
+        val selection = methodSelector.select(t)
         val deep = Regex(
             "(تحلیل|استدلال|اثبات|مقایسه|چرا|چطور|حل کن|بررسی کن|اشکال|خطا|دیباگ|کد|برنامه|معماری|ریاضی|فیزیک|منطقی|مرحله به مرحله|دقیق|تحقیق|analy[sz]e|reason|debug|code|math)",
             RegexOption.IGNORE_CASE
         ).containsMatchIn(t)
         val multiStep = t.length > 220 || Regex("(و بعد|سپس|اول.*بعد|چند مرحله|مرحله)", RegexOption.IGNORE_CASE).containsMatchIn(t)
-        return if (deep || multiStep) {
-            ReasoningPlan(true, 1536, "مسئله را دقیق تحلیل کن، فرض‌ها را جدا کن و سپس پاسخ نهایی روشن و قابل استفاده بده.")
+        val needsDeep = deep || multiStep || selection.method != ReasoningMethod.MENTAL_MODEL
+
+        return if (needsDeep) {
+            ReasoningPlan(
+                thinking = true,
+                maxTokens = 1536,
+                instruction = selection.instruction,
+                method = selection.method
+            )
         } else {
-            ReasoningPlan(false, 768, "منظور کاربر را از متن و زمینه بفهم و مستقیم و طبیعی پاسخ بده.")
+            ReasoningPlan(
+                thinking = false,
+                maxTokens = 768,
+                instruction = selection.instruction,
+                method = selection.method
+            )
         }
     }
 }

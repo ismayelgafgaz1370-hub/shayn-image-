@@ -88,30 +88,39 @@ class ChatViewModel(context:Context) {
     }
 
     private val scope=CoroutineScope(SupervisorJob()+Dispatchers.Main.immediate)
-    private val brain=ShaynLocalBrain(appContext)
+
+    // مدل و موتور بومی هنگام اولین فریم برنامه ساخته نمی‌شوند.
+    // بارگذاری native Llama فقط بعد از ارسال اولین پیام شروع می‌شود.
+    private val brain: ShaynLocalBrain by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        ShaynLocalBrain(appContext)
+    }
 
     private val aisHomeKey: String?
         get() = appContext.getSharedPreferences("shayn_compute", Context.MODE_PRIVATE)
             .getString("aisathome_api_key", null)
 
-    private val computeGateway = ShaynComputeGateway(
-        localBrain = brain,
-        externalBackends = listOf(
-            AIsHomeBackend(
-                endpoint = "https://api.aisathome.org/v1",
-                model = "deep",
-                apiKey = aisHomeKey
+    private val computeGateway: ShaynComputeGateway by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        ShaynComputeGateway(
+            localBrain = brain,
+            externalBackends = listOf(
+                AIsHomeBackend(
+                    endpoint = "https://api.aisathome.org/v1",
+                    model = "deep",
+                    apiKey = aisHomeKey
+                )
             )
         )
-    )
+    }
 
-    private val core = ShaynCore(
-        gateway = computeGateway,
-        memory = ShaynMemoryStore(appContext),
-        context = ConversationContext(),
-        reasoning = ReasoningRouter(),
-        verifier = ResponseVerifier()
-    )
+    private val core: ShaynCore by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        ShaynCore(
+            gateway = computeGateway,
+            memory = ShaynMemoryStore(appContext),
+            context = ConversationContext(),
+            reasoning = ReasoningRouter(),
+            verifier = ResponseVerifier()
+        )
+    }
 
     fun send(text:String){
         val t=text.trim(); if(t.isEmpty()||state.busy)return
@@ -133,8 +142,8 @@ class ChatViewModel(context:Context) {
                     busy=false,
                     status=null
                 ))
-            } catch(e:Exception) {
-                val msg=e.message ?: "خطای نامشخص"
+            } catch(e:Throwable) {
+                val msg=e.message ?: e.javaClass.simpleName.ifBlank { "خطای نامشخص" }
                 updateState(state.copy(
                     messages=state.messages.dropLast(1)+ChatMessage(pending.id,"پاسخ‌گویی با خطا روبه‌رو شد: "+msg,false),
                     busy=false,

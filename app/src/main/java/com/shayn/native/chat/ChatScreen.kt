@@ -52,7 +52,10 @@ fun ChatScreen(state: ChatState, onMenu: () -> Unit, onSend: (String) -> Unit, o
             } else {
                 LazyColumn(
                     state = list,
-                    modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 16.dp),
+                    userScrollEnabled = true,
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     contentPadding = PaddingValues(top = 16.dp, bottom = 16.dp)
                 ) {

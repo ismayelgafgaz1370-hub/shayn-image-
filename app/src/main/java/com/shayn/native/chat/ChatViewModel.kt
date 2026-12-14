@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.shayn.app.core.ShaynCore
 import com.shayn.app.core.ShaynModelClient
+import com.shayn.app.core.ShaynSelfEditor
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
@@ -59,6 +60,18 @@ ${instruction}""".trimIndent()
         if(change.changed==0) "تغییری لازم نبود؛ وضعیت داخلی شاین همان قبلی است."
         else "انجام شد.\n${change.summary}\nتعداد تغییرات داخلی: ${change.changed}\nاین تغییر در فضای داخلی خود دستگاه ذخیره شد و از این لحظه در رفتار شاین فعال است."
     }catch(e:Exception){"تغییر داخلی انجام نشد: ${e.message?: "خطای نامشخص"}"}
+
+    private fun parseJson(raw: String): JSONObject {
+        val cleaned = raw.trim()
+            .removePrefix("```json")
+            .removePrefix("```")
+            .removeSuffix("```")
+            .trim()
+        val start = cleaned.indexOf('{')
+        val end = cleaned.lastIndexOf('}')
+        require(start >= 0 && end > start) { "مدل JSON معتبر برنگرداند." }
+        return JSONObject(cleaned.substring(start, end + 1))
+    }
 
     fun setModelConfig(e:String,k:String,m:String){model.endpoint=e;model.apiKey=k;model.model=m}
     fun getModelConfig()=Triple(model.endpoint,model.apiKey,model.model)

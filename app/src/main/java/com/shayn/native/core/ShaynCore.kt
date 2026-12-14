@@ -35,10 +35,10 @@ class ShaynCore(
     private val verifier: ResponseVerifier = ResponseVerifier(),
     private val searchEngine: IndependentSearchEngine = IndependentSearchEngine(),
     private val searchIntent: SearchIntentDetector = SearchIntentDetector(),
-    private val fastRouter = FastResponseRouter(memory),
-    private val toolRouter = ShaynToolRouter(searchIntent),
-    private val executionPolicy = ShaynExecutionPolicy(),
-    private val nativeIntelligence = ShaynNativeIntelligence()
+    private val fastRouter: FastResponseRouter = FastResponseRouter(memory),
+    private val toolRouter: ShaynToolRouter = ShaynToolRouter(searchIntent),
+    private val executionPolicy: ShaynExecutionPolicy = ShaynExecutionPolicy(),
+    private val nativeIntelligence: ShaynNativeIntelligence = ShaynNativeIntelligence()
 ) {
     suspend fun respond(task: ShaynTask): ShaynCoreResult {
         val prompt = task.prompt.trim()

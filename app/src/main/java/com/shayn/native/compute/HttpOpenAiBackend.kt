@@ -7,14 +7,19 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
-open class HttpOpenAiBackend(override val node: ComputeNode) : ComputeBackend {
+open class HttpOpenAiBackend(
+    override val node: ComputeNode,
+    private val apiKey: String? = null
+) : ComputeBackend {
     override suspend fun isAvailable(): Boolean = withContext(Dispatchers.IO) {
         val endpoint = node.endpoint ?: return@withContext false
+        if (apiKey.isNullOrBlank()) return@withContext false
         try {
             val connection = (URL(endpoint.trimEnd('/') + "/models").openConnection() as HttpURLConnection).apply {
                 connectTimeout = 4000
                 readTimeout = 5000
                 requestMethod = "GET"
+                setRequestProperty("Authorization", "Bearer $apiKey")
             }
             try { connection.responseCode in 200..399 } finally { connection.disconnect() }
         } catch (_: Exception) { false }
@@ -22,6 +27,7 @@ open class HttpOpenAiBackend(override val node: ComputeNode) : ComputeBackend {
 
     override suspend fun complete(request: ComputeRequest): ComputeResult = withContext(Dispatchers.IO) {
         val endpoint = node.endpoint ?: error("Backend " + node.id + " endpoint is not configured.")
+        if (apiKey.isNullOrBlank()) error("Backend " + node.id + " API key is not configured.")
         val connection = (URL(endpoint.trimEnd('/') + "/chat/completions").openConnection() as HttpURLConnection).apply {
             connectTimeout = 8000
             readTimeout = 120000
@@ -29,6 +35,7 @@ open class HttpOpenAiBackend(override val node: ComputeNode) : ComputeBackend {
             doOutput = true
             setRequestProperty("Content-Type", "application/json")
             setRequestProperty("Accept", "application/json")
+            setRequestProperty("Authorization", "Bearer $apiKey")
         }
         val body = JSONObject().apply {
             put("model", node.model ?: "default")

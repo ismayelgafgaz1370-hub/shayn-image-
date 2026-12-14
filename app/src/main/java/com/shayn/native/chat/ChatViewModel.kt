@@ -37,7 +37,10 @@ class ChatViewModel(context:Context) {
             buildList {
                 for (i in 0 until a.length()) {
                     val o = a.getJSONObject(i)
-                    add(ChatMessage(o.getLong("id"), o.getString("text"), o.getBoolean("user")))
+                    add(ChatMessage(o.getLong("id"), o.getString("text"), o.getBoolean("user"), imageUrls = buildList {
+                        val images = o.optJSONArray("images") ?: JSONArray()
+                        for (j in 0 until images.length()) add(images.optString(j))
+                    }.filter { it.isNotBlank() }))
                 }
             }
         } catch (_: Exception) { emptyList() }
@@ -50,6 +53,7 @@ class ChatViewModel(context:Context) {
                 put("id", m.id)
                 put("text", m.text)
                 put("user", m.fromUser)
+                put("images", JSONArray(m.imageUrls))
             })
         }
         chatPrefs.edit().putString("messages", a.toString()).apply()
@@ -102,7 +106,7 @@ class ChatViewModel(context:Context) {
             try {
                 val result=core.respond(ShaynTask(prompt=t, history=history))
                 updateState(state.copy(
-                    messages=state.messages.dropLast(1)+ChatMessage(pending.id,result.text,false),
+                    messages=state.messages.dropLast(1)+ChatMessage(pending.id,result.text,false,imageUrls=result.imageUrls),
                     busy=false,
                     status=null
                 ))

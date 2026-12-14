@@ -59,6 +59,7 @@ class IndependentSearchEngine {
         mediaSites.forEach { (name, domain) -> jobs += name to suspend { googleNews("site:" + domain + " " + clean) } }
         referenceSites.forEach { (name, domain) -> jobs += name to suspend { googleNews("site:" + domain + " " + clean) } }
         shoppingSites.forEach { (name, domain) -> jobs += name to suspend { googleNews("site:" + domain + " " + clean) } }
+        if (looksLikeTravel(clean)) travelSites.forEach { (name, domain) -> jobs += name to suspend { googleNews("site:" + domain + " " + clean) } }
         rssSources.forEach { (name, feed) -> jobs += name to suspend { rssFeed(feed, name) } }
         if (looksLikeCrypto(clean)) {
             jobs += "CoinGecko" to suspend { crypto(clean) }
@@ -321,6 +322,9 @@ class IndependentSearchEngine {
         }
     }
 
+    private fun looksLikeTravel(q: String): Boolean =
+        listOf("بلیط", "بلیت", "پرواز", "هواپیما", "قطار", "اتوبوس", "کشتی", "فری", "شناور", "ترمینال", "فرودگاه", "سفر", "رزرو", "کیش", "تهران").any(q.lowercase(Locale.ROOT)::contains)
+
     private fun looksLikeWeather(q: String): Boolean =
         listOf("هوا", "آب و هوا", "آب‌وهوا", "weather", "دما", "بارش", "رطوبت").any(q.lowercase(Locale.ROOT)::contains)
 
@@ -524,6 +528,21 @@ class IndependentSearchEngine {
             "MoboNews" to "mobonews.net",
             "19Kala" to "19kala.com",
             "Kalatik" to "kalatik.com"
+        )
+
+        private val travelSites = listOf(
+            "Alibaba Travel" to "alibaba.ir",
+            "Flightio" to "flightio.com",
+            "FlyToday" to "flytoday.ir",
+            "SnappTrip" to "snapptrip.com",
+            "MisterBilit" to "mrbilit.com",
+            "Ghasedak24" to "ghasedak24.com",
+            "Safarmarket" to "safarmarket.com",
+            "TikBan" to "tikban.ir",
+            "Respina24" to "respina24.ir",
+            "Samtik" to "samtik.com",
+            "Raja" to "raja.ir",
+            "Payaneh" to "payaneh.ir"
         )
 
         private val referenceSites = listOf(

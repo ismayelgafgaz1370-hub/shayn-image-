@@ -16,6 +16,7 @@ data class SearchResult(
     val url: String,
     val snippet: String,
     val source: String,
+    val imageUrl: String? = null,
     val score: Double = 0.0
 )
 
@@ -32,7 +33,8 @@ class IndependentSearchEngine {
         val title: String,
         val url: String,
         val snippet: String,
-        val source: String
+        val source: String,
+        val imageUrl: String? = null
     )
 
     suspend fun search(query: String, limit: Int = 8): SearchReport = coroutineScope {
@@ -86,7 +88,8 @@ class IndependentSearchEngine {
                     title = title,
                     url = "https://fa.wikipedia.org/wiki/" + URLEncoder.encode(title.replace(" ", "_"), "UTF-8"),
                     snippet = stripHtml(row.optString("snippet")),
-                    source = "Wikipedia"
+                    source = "Wikipedia",
+                    imageUrl = wikipediaImage(title)
                 ))
             }
         }
@@ -139,8 +142,11 @@ class IndependentSearchEngine {
             val title = xmlTag(block, "title")
             val link = xmlTag(block, "link")
             val description = stripHtml(xmlTag(block, "description"))
+            val image = xmlAttr(block, "media:content", "url")
+                .ifBlank { xmlAttr(block, "media:thumbnail", "url") }
+                .ifBlank { xmlAttr(block, "enclosure", "url") }
             if (title.isBlank() || link.isBlank()) null
-            else RawResult(title, link, description, "Google News RSS")
+            else RawResult(title, link, description, "Google News RSS", image.ifBlank { null })
         }.toList()
     }
 
@@ -206,6 +212,7 @@ class IndependentSearchEngine {
             url = result.url,
             snippet = result.snippet,
             source = result.source,
+            imageUrl = result.imageUrl,
             score = matches.toDouble() / terms.size.coerceAtLeast(1) + sourceBoost
         )
     }
@@ -236,6 +243,22 @@ class IndependentSearchEngine {
     private fun xmlTag(xml: String, tag: String): String =
         Regex("<" + tag + "(?:\\s[^>]*)?>([\\s\\S]*?)</" + tag + ">", Pattern.MULTILINE)
             .find(xml)?.groupValues?.getOrNull(1)?.trim().orEmpty()
+
+    private fun wikipediaImage(title: String): String? {
+        return runCatching {
+            val encoded = URLEncoder.encode(title, "UTF-8")
+            val json = get("https://fa.wikipedia.org/w/api.php?action=query&prop=pageimages&piprop=original&titles=$encoded&format=json")
+            val pages = json.optJSONObject("query")?.optJSONObject("pages") ?: return null
+            val keys = pages.keys()
+            if (!keys.hasNext()) return null
+            pages.optJSONObject(keys.next())?.optJSONObject("original")?.optString("source")?.takeIf { it.isNotBlank() }
+        }.getOrNull()
+    }
+
+    private fun xmlAttr(xml: String, tag: String, attr: String): String {
+        val pattern = Regex("<" + Regex.escape(tag) + "\\b[^>]*\\b" + Regex.escape(attr) + "=[\\"']([^\\"']+)[\\"'][^>]*>", RegexOption.IGNORE_CASE)
+        return pattern.find(xml)?.groupValues?.getOrNull(1)?.trim().orEmpty()
+    }
 
     private fun stripHtml(value: String): String =
         value.replace(Regex("<[^>]+>"), " ")

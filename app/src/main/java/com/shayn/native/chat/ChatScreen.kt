@@ -20,7 +20,19 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun ChatScreen(state: ChatState, onMenu: () -> Unit, onSend: (String) -> Unit, onNewChat: () -> Unit, onAttach: () -> Unit, onMic: () -> Unit) {
+fun ChatScreen(
+    state: ChatState,
+    onMenu: () -> Unit,
+    onSend: (String) -> Unit,
+    onNewChat: () -> Unit,
+    onAttach: () -> Unit,
+    onMic: () -> Unit,
+    attachMenuOpen: Boolean = false,
+    onDismissAttachMenu: () -> Unit = {},
+    onPickPhoto: () -> Unit = {},
+    onPickFile: () -> Unit = {},
+    onCamera: () -> Unit = {}
+) {
     var draft by remember { mutableStateOf("") }
     val list = rememberLazyListState()
     val visibleMessages = remember(state.messages) { state.messages.filterNot { it.pending } }
@@ -109,8 +121,30 @@ fun ChatScreen(state: ChatState, onMenu: () -> Unit, onSend: (String) -> Unit, o
                     Modifier.fillMaxWidth().heightIn(min = 54.dp).padding(horizontal = 5.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.Bottom
                 ) {
-                    IconButton(onClick = onAttach, modifier = Modifier.size(44.dp)) {
-                        Icon(Icons.Default.AttachFile, "افزودن فایل")
+                    Box {
+                        IconButton(onClick = onAttach, modifier = Modifier.size(44.dp)) {
+                            Icon(Icons.Default.AttachFile, "پیوست")
+                        }
+                        DropdownMenu(
+                            expanded = attachMenuOpen,
+                            onDismissRequest = onDismissAttachMenu
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("ارسال عکس") },
+                                leadingIcon = { Icon(Icons.Default.Image, null) },
+                                onClick = onPickPhoto
+                            )
+                            DropdownMenuItem(
+                                text = { Text("ارسال فایل") },
+                                leadingIcon = { Icon(Icons.Default.InsertDriveFile, null) },
+                                onClick = onPickFile
+                            )
+                            DropdownMenuItem(
+                                text = { Text("دوربین") },
+                                leadingIcon = { Icon(Icons.Default.CameraAlt, null) },
+                                onClick = onCamera
+                            )
+                        }
                     }
                     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                         BasicTextField(

@@ -15,3 +15,5 @@ weather-sources-flags-20261214-
 ir-shopping-marketplaces-20261214
 
 Travel sources: 2026-12-14T07:02:00Z
+
+Guinness World Records source: 2026-12-14T07:10:00Z

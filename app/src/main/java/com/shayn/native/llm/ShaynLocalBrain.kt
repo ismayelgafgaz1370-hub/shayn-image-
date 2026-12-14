@@ -30,7 +30,7 @@ class ShaynLocalBrain(context: Context) {
         return Llama.loadModel(
             modelPath = file.absolutePath,
             config = LlamaConfig(
-                contextSize = if (manager.profile().name == "Qwen3 4B") 8192 else 4096,
+                contextSize = if (manager.profile().name == "Qwen3 4B") 6144 else 4096,
                 threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 8)
             )
         ).also {

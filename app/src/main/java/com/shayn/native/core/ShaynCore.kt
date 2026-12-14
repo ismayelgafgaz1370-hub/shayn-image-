@@ -20,7 +20,10 @@ data class ShaynCoreResult(
     val text: String,
     val backendId: String,
     val latencyMs: Long,
-    val imageUrls: List<String> = emptyList()
+    val imageUrls: List<String> = emptyList(),
+    val chartTitle: String? = null,
+    val chartPoints: List<com.shayn.app.search.SearchChartPoint> = emptyList(),
+    val sources: List<Pair<String, String>> = emptyList()
 )
 
 class ShaynCore(
@@ -44,9 +47,16 @@ class ShaynCore(
         val enrichedHistory = selected.map { it.fromUser to it.text }
 
         var imageUrls = emptyList<String>()
+        var chartTitle: String? = null
+        var chartPoints = emptyList<com.shayn.app.search.SearchChartPoint>()
+        var sources = emptyList<Pair<String, String>>()
         val effectivePrompt = if (searchIntent.needsSearch(prompt)) {
             val report = searchEngine.search(prompt)
             imageUrls = report.results.mapNotNull { it.imageUrl }.distinct().take(6)
+            val chartResult = report.results.firstOrNull { it.chartPoints.size >= 2 }
+            chartTitle = chartResult?.title
+            chartPoints = chartResult?.chartPoints ?: emptyList()
+            sources = report.results.map { it.source to it.url }.distinctBy { it.first + "|" + it.second }.take(8)
             val evidence = report.results.joinToString("\n") {
                 "- " + it.title + " | " + it.source + " | " + it.url + "\n  " + it.snippet
             }
@@ -55,6 +65,7 @@ class ShaynCore(
             } else {
                 "از شاین خواسته شده است بر پایه نتایج جستجوی مستقل پاسخ بدهد.\nمنابع بررسی‌شده: " +
                     report.sourcesSucceeded.joinToString(", ") +
+                    "\nمنابع با لینک:\n" + sources.joinToString("\n") { "- ${it.first}: ${it.second}" } +
                     "\n\nنتایج جستجو:\n" + evidence +
                     "\n\nپرسش کاربر:\n" + prompt
             }
@@ -77,7 +88,10 @@ class ShaynCore(
             text = verified,
             backendId = result.backendId,
             latencyMs = result.latencyMs,
-            imageUrls = imageUrls
+            imageUrls = imageUrls,
+            chartTitle = chartTitle,
+            chartPoints = chartPoints,
+            sources = sources
         )
     }
 }

@@ -15,9 +15,9 @@ class ReasoningRouter {
         ).containsMatchIn(t)
         val multiStep = t.length > 220 || Regex("(و بعد|سپس|اول.*بعد|چند مرحله|مرحله)", RegexOption.IGNORE_CASE).containsMatchIn(t)
         return if (deep || multiStep) {
-            ReasoningPlan(true, 2048, "مسئله را دقیق تحلیل کن، فرض‌ها را جدا کن و سپس پاسخ نهایی روشن و قابل استفاده بده.")
+            ReasoningPlan(true, 1536, "مسئله را دقیق تحلیل کن، فرض‌ها را جدا کن و سپس پاسخ نهایی روشن و قابل استفاده بده.")
         } else {
-            ReasoningPlan(false, 1280, "منظور کاربر را از متن و زمینه بفهم و مستقیم و طبیعی پاسخ بده.")
+            ReasoningPlan(false, 768, "منظور کاربر را از متن و زمینه بفهم و مستقیم و طبیعی پاسخ بده.")
         }
     }
 }

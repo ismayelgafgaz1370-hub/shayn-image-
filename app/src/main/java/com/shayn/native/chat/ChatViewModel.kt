@@ -11,7 +11,6 @@ import com.shayn.app.core.ShaynTask
 import com.shayn.app.llm.ConversationContext
 import com.shayn.app.llm.ReasoningRouter
 import com.shayn.app.llm.ResponseVerifier
-import com.shayn.app.llm.ShaynLocalBrain
 import com.shayn.app.llm.ShaynMemoryStore
 import kotlinx.coroutines.*
 import org.json.JSONArray
@@ -146,17 +145,12 @@ class ChatViewModel(context: Context) {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
-    private val brain: ShaynLocalBrain by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
-        ShaynLocalBrain(appContext)
-    }
-
     private val aisHomeKey: String?
         get() = appContext.getSharedPreferences("shayn_compute", Context.MODE_PRIVATE)
             .getString("aisathome_api_key", null)
 
     private val computeGateway: ShaynComputeGateway by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
         ShaynComputeGateway(
-            localBrain = brain,
             externalBackends = listOf(
                 AIsHomeBackend(
                     endpoint = "https://api.aisathome.org/v1",
@@ -184,15 +178,9 @@ class ChatViewModel(context: Context) {
         val user = ChatMessage(nextId++, t, true)
         val history = state.messages.map { it.fromUser to it.text }
         val pending = ChatMessage(nextId++, "در حال آماده‌سازی پاسخ…", false, true)
-        updateState(state.copy(messages = state.messages + user + pending, busy = true, status = "در حال آماده‌سازی مدل…"))
+        updateState(state.copy(messages = state.messages + user + pending, busy = true, status = "در حال آماده‌سازی پاسخ…"))
 
         scope.launch {
-            val statusJob = launch {
-                while (isActive && selectedChatId == chatId) {
-                    state = state.copy(status = brain.modelStatus())
-                    delay(250)
-                }
-            }
             try {
                 val result = core.respond(ShaynTask(prompt = t, history = history))
                 if (selectedChatId == chatId) {
@@ -219,8 +207,6 @@ class ChatViewModel(context: Context) {
                         status = null
                     ))
                 }
-            } finally {
-                statusJob.cancel()
             }
         }
     }

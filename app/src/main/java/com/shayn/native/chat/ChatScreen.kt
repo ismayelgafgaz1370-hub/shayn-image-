@@ -54,12 +54,12 @@ fun ChatScreen(state: ChatState, onMenu: () -> Unit, onSend: (String) -> Unit, o
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Surface(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
-                shape = RoundedCornerShape(26.dp),
+                shape = RoundedCornerShape(28.dp),
                 tonalElevation = 3.dp,
                 shadowElevation = 2.dp
             ) {
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 7.dp, vertical = 7.dp),
+                    Modifier.fillMaxWidth().heightIn(min = 58.dp).padding(horizontal = 5.dp, vertical = 5.dp),
                     verticalAlignment = Alignment.Bottom
                 ) {
                     FilledIconButton(
@@ -73,14 +73,14 @@ fun ChatScreen(state: ChatState, onMenu: () -> Unit, onSend: (String) -> Unit, o
                         BasicTextField(
                             value = draft,
                             onValueChange = { draft = it },
-                            modifier = Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 10.dp),
+                            modifier = Modifier.weight(1f).padding(horizontal = 4.dp, vertical = 7.dp),
                             textStyle = LocalTextStyle.current.copy(color = MaterialTheme.colorScheme.onSurface),
                             maxLines = 6,
                             decorationBox = { innerTextField ->
-                                Box(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
-                                    if (draft.isBlank()) {
-                                        Text("پیام خود را بنویسید...", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    }
+                                Box(
+                                    Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(horizontal = 14.dp, vertical = 9.dp)
+                                ) {
+                                    if (draft.isBlank()) Text("پیام خود را بنویسید...", color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     innerTextField()
                                 }
                             }

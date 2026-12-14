@@ -1,0 +1,3 @@
+Shayn is a standalone native Android application.
+UI: Kotlin + Jetpack Compose.
+No WebView, HTML, CSS, or JavaScript UI.

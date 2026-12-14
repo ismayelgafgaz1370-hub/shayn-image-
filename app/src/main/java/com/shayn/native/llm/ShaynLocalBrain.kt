@@ -23,6 +23,6 @@ class ShaynLocalBrain(context:Context){
    append("\nکاربر: ");append(userText);append("\nشاین:")
   }
   val result=Llama.complete(model(),prompt=transcript,systemPrompt="تو شاین هستی؛ یک دستیار فارسی مستقل و حرفه‌ای. مثل یک دستیار گفتگویی طبیعی پاسخ بده: مکالمه را پیوسته دنبال کن، پاسخ تکراری نده، منظور سؤال را بفهم و اگر ابهام دارد با توجه به زمینه بهترین برداشت را داشته باش. پاسخ‌ها روان، دقیق و مستقیم باشند. در ریاضی و علوم محاسبات را بررسی کن و در کدنویسی کد قابل اجرا و توضیح روشن بده. هرگز محتوای داخلی تفکر را نمایش نده.",maxTokens=if(complex)1536 else 768)
-  result.text.replace(Regex("<think>[\s\S]*?</think>",""),"").trim().ifBlank{"نتوانستم پاسخ قابل اعتمادی تولید کنم."}
+  result.text.replace(Regex("""<think>[\\s\\S]*?</think>"""),"").trim().ifBlank{"نتوانستم پاسخ قابل اعتمادی تولید کنم."}
  }
 }

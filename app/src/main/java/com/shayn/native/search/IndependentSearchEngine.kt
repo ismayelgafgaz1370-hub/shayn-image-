@@ -364,7 +364,7 @@ class IndependentSearchEngine {
     private fun sourcePriority(source: String): Int = when (source) {
         "Wikipedia", "OpenAlex", "Crossref", "Open-Meteo", "White House", "White House Historical Association",
         "Miller Center", "Real Madrid", "UEFA", "FIFA", "Biography.com", "Nobel Prize" -> 3
-        "Reuters", "AP", "BBC", "IRNA", "ISNA", "Mehr", "Tasnim", "Fars" -> 2
+        "Reuters", "AP News", "BBC", "Al Jazeera", "CNBC", "Bloomberg", "IRNA", "ISNA", "Mehr", "Tasnim", "Fars" -> 2
         else -> 1
     }
 

@@ -16,8 +16,14 @@ import androidx.compose.ui.unit.dp
 fun ChatScreen(state: ChatState, onMenu: () -> Unit, onSend: (String) -> Unit, onNewChat: () -> Unit) {
     var draft by remember { mutableStateOf("") }
     val list = rememberLazyListState()
-    LaunchedEffect(state.messages.size) {
-        if (state.messages.isNotEmpty()) list.animateScrollToItem(state.messages.lastIndex)
+    LaunchedEffect(state.messages.lastOrNull()?.id) {
+        if (state.messages.isNotEmpty()) {
+            kotlinx.coroutines.yield()
+            list.animateScrollToItem(
+                index = state.messages.lastIndex,
+                scrollOffset = -72
+            )
+        }
     }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {

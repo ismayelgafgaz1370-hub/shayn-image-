@@ -204,9 +204,9 @@ private fun TypingDots() {
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp),
         horizontalArrangement = Arrangement.End
     ) {
-        Box(
-            modifier = Modifier.widthIn(max = 330.dp).fillMaxWidth(),
-            contentAlignment = Alignment.CenterEnd
+        Column(
+            modifier = Modifier.widthIn(max = 330.dp),
+            horizontalAlignment = Alignment.End
         ) {
             Text(".".repeat(count), style = MaterialTheme.typography.titleLarge)
         }

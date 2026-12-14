@@ -14,7 +14,8 @@ class ConversationContext {
             index to score
         }
         val keep = scored.sortedByDescending { it.second }.take(20).map { it.first }.toSet()
-        val recent = messages.indices.takeLast(16).toSet()
+        val recentStart = (messages.size - 16).coerceAtLeast(0)
+        val recent = (recentStart until messages.size).toSet()
         return messages.mapIndexedNotNull { index, message ->
             if (index in keep || index in recent) message else null
         }

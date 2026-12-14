@@ -1,4 +1,4 @@
-Chat button actions build trigger 2026-12-14T09:06:00+03:30
-Source commits: d1299ea2776bb3ff18d72776a35c36012428d52a and 89aa31f75f73f8e3363f277602ff87cf6138e731
+Shayn drawer action menu build trigger 2026-12-14T09:18:00+03:30
+Source commits: 19fa2cc1677a82bb15765697912eadcd4bf35747 and 334667d9cdccf5426e6b89975caa0bd10dae1a0c
 
-attachment menu: photo, file, camera
+Drawer actions: new chat, search, recent chats, projects, tools, files, personalization, permissions, wallet, settings.

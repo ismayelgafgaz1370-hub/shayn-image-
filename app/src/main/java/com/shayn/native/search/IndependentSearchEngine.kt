@@ -161,7 +161,7 @@ class IndependentSearchEngine {
     private fun googleNews(query: String): List<RawResult> {
         val encoded = URLEncoder.encode(query, "UTF-8")
         val xml = getText("https://news.google.com/rss/search?q=$encoded&hl=fa&gl=IR&ceid=IR:fa")
-        val items = Regex("<item>([\\s\\S]*?)</item>", Pattern.MULTILINE).findAll(xml).take(8)
+        val items = Regex("<item>([\\s\\S]*?)</item>").findAll(xml).take(8)
         return items.mapNotNull { match ->
             val block = match.groupValues[1]
             val title = xmlTag(block, "title")
@@ -437,7 +437,7 @@ class IndependentSearchEngine {
 
     private fun rssFeed(feed: String, source: String): List<RawResult> {
         val xml = getText(feed)
-        val items = Regex("<item>([\\s\\S]*?)</item>", Pattern.MULTILINE).findAll(xml).take(10)
+        val items = Regex("<item>([\\s\\S]*?)</item>").findAll(xml).take(10)
         return items.mapNotNull { match ->
             val block = match.groupValues[1]
             val title = xmlTag(block, "title")
@@ -501,7 +501,7 @@ class IndependentSearchEngine {
     }
 
     private fun xmlTag(xml: String, tag: String): String =
-        Regex("<" + tag + "(?:\\s[^>]*)?>([\\s\\S]*?)</" + tag + ">", Pattern.MULTILINE)
+        Regex("<" + tag + "(?:\\s[^>]*)?>([\\s\\S]*?)</" + tag + ">")
             .find(xml)?.groupValues?.getOrNull(1)?.trim().orEmpty()
 
     private fun wikipediaImage(title: String): String? {

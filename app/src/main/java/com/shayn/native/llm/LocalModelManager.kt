@@ -14,7 +14,7 @@ class LocalModelManager(private val context:Context){
   private val ONE_SEVEN_B=ModelProfile("Qwen3 1.7B","Qwen3-1.7B-Q4_K_M.gguf","https://huggingface.co/tauqir02/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q4_K_M.gguf?download=true",6)
   private val SIX_B=ModelProfile("Qwen3 0.6B","Qwen3-0.6B-Q4_K_M.gguf","https://huggingface.co/tauqir02/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q4_K_M.gguf?download=true",0)
  }
- private val modelDir:File = File(context.filesDir, "Shayn/Models").apply{mkdirs()}
+ private val modelDir:File = File(requireNotNull(context.getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS)), "Shayn/Models").apply{mkdirs()}
  fun profile():ModelProfile{
   val am=context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
   val info=ActivityManager.MemoryInfo(); am.getMemoryInfo(info)

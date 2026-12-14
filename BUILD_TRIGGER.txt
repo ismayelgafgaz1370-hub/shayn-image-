@@ -25,3 +25,5 @@ compute-gateway-router-fix-2026-12-14T08:20:00+03:30
 compute-gpu-live-aisathome-2026-12-14T08:42:00+03:30
 
 chat-scroll-fix-20261214-02
+
+first-message-visible-20261214-01

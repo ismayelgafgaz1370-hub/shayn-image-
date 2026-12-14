@@ -44,7 +44,10 @@ fun ChatScreen(state: ChatState, onMenu: () -> Unit, onSend: (String) -> Unit, o
                 }
             }
         }
-        if (state.busy && state.messages.lastOrNull()?.pending == true) {\n            TypingDots()\n        }\n        state.status?.let { status ->
+        if (state.busy && state.messages.lastOrNull()?.pending == true) {
+            TypingDots()
+        }
+        state.status?.let { status ->
             val downloading = status.contains("در حال دانلود")
             val percent = Regex("""(\d+)%""").find(status)?.groupValues?.getOrNull(1)?.toFloatOrNull()?.div(100f)
             Surface(

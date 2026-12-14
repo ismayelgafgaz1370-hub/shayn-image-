@@ -1,4 +1,4 @@
-package com.shayn.native.chat
+package com.shayn.app.chat
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue

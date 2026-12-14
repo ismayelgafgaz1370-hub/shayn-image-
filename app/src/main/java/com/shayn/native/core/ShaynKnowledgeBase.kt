@@ -190,7 +190,7 @@ object ShaynKnowledgeBase {
             listOf("cs.network","cs.cloud"))
     )
 
-    val entries: List<ShaynKnowledgeEntry> = seedEntries + ShaynKnowledgeVolume.entries
+    val entries: List<ShaynKnowledgeEntry> = seedEntries + ShaynKnowledgeVolume.entries + ShaynScientificKnowledge.entries
 
     private val normalizedEntries = entries.associateBy { it.id }
 

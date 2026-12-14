@@ -96,7 +96,7 @@ class ShaynCore(
         }
 
         val searchExecution = if (executionPolicy.needsRetrieval(searchIntent.mode(prompt))) {
-            retrieveSearchEvidence(prompt)
+            retrieveSearchEvidence(prompt, nativeContext, plan.instruction)
         } else {
             SearchExecutionResult(
                 prompt = "$nativeContext\nروش استدلال انتخاب‌شده: ${plan.method.name}\nدستور استدلال: ${plan.instruction}\n" +
@@ -135,7 +135,7 @@ class ShaynCore(
             sources = sources
         )
     }
-    private suspend fun retrieveSearchEvidence(prompt: String): SearchExecutionResult {
+    private suspend fun retrieveSearchEvidence(prompt: String, nativeContext: String, planInstruction: String): SearchExecutionResult {
         var report = searchEngine.search(prompt)
         var toolCalls = 1
 
@@ -199,7 +199,7 @@ class ShaynCore(
             "$modeInstruction\n" +
                 "قبل از پاسخ، نتایج را با پرسش و زمینه مکالمه تطبیق بده. نتیجه خام را کپی نکن؛ اطلاعات تکراری را ادغام کن و فقط ادعاهایی را مطرح کن که شواهد پشتیبان دارند. اگر شواهد کافی نیست، صریحاً محدودیت را بگو و حدس نزن.\n" +
                 "توانایی‌های داخلی شاین:\n" + nativeContext + "\n" +
-                "روش پاسخ‌گویی:\n" + plan.instruction + "\n" +
+                "روش پاسخ‌گویی:\n" + planInstruction + "\n" +
                 "منابع بررسی‌شده: " + report.sourcesSucceeded.joinToString(", ") +
                 "\nمنابع با لینک:\n" +
                 sources.joinToString("\n") { "- ${it.first}: ${it.second}" } +

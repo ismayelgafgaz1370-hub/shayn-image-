@@ -19,12 +19,13 @@ class FastResponseRouter(
         greeting(text)?.let { return FastResponse(it, "greeting") }
         acknowledgement(text)?.let { return FastResponse(it, "conversation") }
         nameQuestion(text)?.let { return FastResponse(it, "memory") }
+        capabilityQuestion(text)?.let { return FastResponse(it, "capability") }
         arithmetic(text)?.let { return FastResponse(it, "calculation") }
 
         return null
     }
 
-    private fun greeting(text: String): String? = when (text.lowercase(Locale.ROOT)) {
+    private fun greeting(text: String): String? = when (normalizeConversationText(text)) {
         "سلام", "سلام!", "سلام.", "سلام؟", "درود", "درود!", "درود.", "های", "hi", "hello" ->
             "سلام اسماعیل 🌹 در خدمتم."
         "خوبی", "خوبی؟", "حالت خوبه", "حالت خوبه؟" ->
@@ -34,23 +35,37 @@ class FastResponseRouter(
         else -> null
     }
 
-    private fun acknowledgement(text: String): String? = when (text.trim().lowercase(Locale.ROOT)) {
-        "باشه", "اوکی", "اوکی.", "آره", "اره", "بله", "حتما", "حتماً", "ممنون", "مرسی" ->
-            when (text.trim().lowercase(Locale.ROOT)) {
+    private fun acknowledgement(text: String): String? = when (normalizeConversationText(text)) {
+        "باشه", "اوکی", "آره", "اره", "بله", "حتما", "حتماً", "ممنون", "مرسی", "خوبه", "خیلی خوب" ->
+            when (normalizeConversationText(text)) {
                 "ممنون", "مرسی" -> "خواهش می‌کنم 🌹"
-                "باشه", "اوکی", "اوکی." -> "باشه."
+                "خوبه", "خیلی خوب" -> "عالیه."
+                "باشه", "اوکی" -> "باشه."
                 else -> "حتماً."
             }
         else -> null
     }
 
-    private fun nameQuestion(text: String): String? {
-        val normalized = text
+    private fun capabilityQuestion(text: String): String? {
+        val q = normalizeConversationText(text)
+        if (!Regex("^(تو|شاین)\s+(چی|چه)\s+(کارهایی|کارهایی رو|کارا)\s*(بلدی|میتونی|می تونی)\??$").matches(q) &&
+            !Regex("^(چه|چی)\s+کارهایی\s+(بلدی|میتونی|می تونی)\??$").matches(q)
+        ) return null
+        return "می‌تونم در گفت‌وگو، حل مسئله، محاسبه، نگه‌داری زمینه و حافظه، جست‌وجوی وب، خبر و داده‌های زنده کمکت کنم."
+    }
+
+    private fun normalizeConversationText(text: String): String =
+        text.trim()
             .replace("‌", " ")
             .replace("ي", "ی")
             .replace("ك", "ک")
-            .trim()
             .lowercase(Locale.ROOT)
+            .replace(Regex("[!?؟.,،؛:]+"), " ")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+
+    private fun nameQuestion(text: String): String? {
+        val normalized = normalizeConversationText(text)
 
         if (!Regex("^(اسم|نام)\\s+(من\\s+)?(چیه|چیست|چی|یادت هست|یادت میاد)\\??$").matches(normalized)) {
             return null

@@ -57,6 +57,7 @@ class ShaynCore(
 
         val selected = context.select(task.history, prompt)
         val plan = reasoning.plan(prompt)
+        val knowledgeDomains = ShaynKnowledgeRegistry.compact()
 
         val enrichedHistory = selected.map { it.fromUser to it.text }
 
@@ -64,6 +65,7 @@ class ShaynCore(
         var chartTitle: String? = null
         var chartPoints = emptyList<com.shayn.app.search.SearchChartPoint>()
         var sources = emptyList<Pair<String, String>>()
+        val knowledgeContext = "حوزه‌های دانش در دسترس شاین:\n" + knowledgeDomains
         val effectivePrompt = if (executionPolicy.needsRetrieval(searchIntent.mode(prompt))) {
             var report = searchEngine.search(prompt)
             var toolCalls = 1
@@ -114,7 +116,7 @@ class ShaynCore(
                     "\n\nپرسش کاربر:\n" + prompt
             }
         } else {
-            "روش استدلال انتخاب‌شده: ${plan.method.name}\nدستور استدلال: ${plan.instruction}\n\nپرسش کاربر:\n$prompt"
+            "روش استدلال انتخاب‌شده: ${plan.method.name}\nدستور استدلال: ${plan.instruction}\n" + knowledgeContext + "\n\nپرسش کاربر:\n" + prompt
         }
 
         val result: ComputeResult = gateway.complete(

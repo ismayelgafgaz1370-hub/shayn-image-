@@ -192,7 +192,7 @@ private fun MessageBubble(m: ChatMessage) {
             if (!m.fromUser && !m.pending) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = 2.dp),
-                    horizontalArrangement = Arrangement.Start
+                    horizontalArrangement = Arrangement.End
                 ) {
                     IconButton(
                         onClick = {

@@ -16,6 +16,7 @@ jobs:
         with:
           gradle-version: "8.10.2"
       - name: Download open licensed knowledge books
+        if: ${{ vars.PACKAGE_OPEN_BOOKS == 'true' }}
         run: bash scripts/download_open_knowledge.sh
       - name: Build standalone Shayn APK
         run: gradle --no-daemon :app:assembleDebug --stacktrace

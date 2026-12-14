@@ -48,6 +48,7 @@ class ShaynLocalBrain(context: Context) {
 
             val transcript = buildString {
                 append(if (plan.thinking) "/think\n" else "/no_think\n")
+                append("راهبرد پاسخ: ").append(plan.instruction).append("\n")
                 append("زمینه مرتبط گفتگو:\n")
                 selected.forEach { message ->
                     append(if (message.fromUser) "کاربر: " else "شاین: ")

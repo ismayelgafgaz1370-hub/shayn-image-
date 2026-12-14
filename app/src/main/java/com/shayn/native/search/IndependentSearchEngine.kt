@@ -40,17 +40,21 @@ class IndependentSearchEngine {
         require(clean.isNotEmpty()) { "عبارت جستجو خالی است." }
 
         val started = System.currentTimeMillis()
-        val jobs = listOf(
-            async(Dispatchers.IO) { wikipedia(clean) },
-            async(Dispatchers.IO) { duckDuckGo(clean) },
-            async(Dispatchers.IO) { googleNews(clean) }
-        )
-        val sourceNames = listOf("Wikipedia", "DuckDuckGo", "Google News RSS")
-        val results = jobs.mapIndexed { index, job ->
-            runCatching { index to job.await() }.getOrElse { index to emptyList() }
-        }
+        val jobs = mutableListOf<Pair<String, suspend () -> List<RawResult>>>()
+        jobs += "Wikipedia" to suspend { wikipedia(clean) }
+        jobs += "DuckDuckGo" to suspend { duckDuckGo(clean) }
+        jobs += "Google News" to suspend { googleNews(clean) }
+        category(clean)?.let { cat -> jobs += "News:" + cat to suspend { googleNews(cat + " " + clean) } }
+        iranianSites.forEach { (name, domain) -> jobs += name to suspend { googleNews("site:" + domain + " " + clean) } }
+        mediaSites.forEach { (name, domain) -> jobs += name to suspend { googleNews("site:" + domain + " " + clean) } }
+        if (looksLikeCrypto(clean)) jobs += "CoinGecko" to suspend { crypto(clean) }
+        if (looksLikeWeather(clean)) jobs += "Open-Meteo" to suspend { weather(clean) }
 
-        val succeeded = results.filter { it.second.isNotEmpty() }.map { sourceNames[it.first] }
+        val results = jobs.map { (name, task) ->
+            async(Dispatchers.IO) { name to runCatching { task() }.getOrElse { emptyList() } }
+        }.map { it.await() }
+
+        val succeeded = results.filter { it.second.isNotEmpty() }.map { it.first }
         val merged = results.flatMap { it.second }
             .map { it.normalized() }
             .filter { it.url.isNotBlank() && it.title.isNotBlank() }
@@ -114,6 +118,18 @@ class IndependentSearchEngine {
         return out.take(6)
     }
 
+    private fun category(query: String): String? {
+        val q = query.lowercase(Locale.ROOT)
+        return when {
+            listOf("سیاست", "سیاسی", "دولت", "مجلس", "رئیس جمهور", "انتخابات", "جنگ").any(q::contains) -> "اخبار سیاسی"
+            listOf("ورزش", "ورزشی", "فوتبال", "بسکتبال", "تنیس", "المپیک", "لیگ", "جام جهانی").any(q::contains) -> "اخبار ورزشی"
+            listOf("اقتصاد", "اقتصادی", "بورس", "دلار", "طلا", "نفت", "تورم").any(q::contains) -> "اخبار اقتصادی"
+            listOf("علم", "علمی", "پژوهش", "دانشگاه", "فضا", "ناسا").any(q::contains) -> "اخبار علمی"
+            listOf("تکنولوژی", "فناوری", "هوش مصنوعی", "اندروید", "آیفون", "گوگل", "مایکروسافت").any(q::contains) -> "اخبار فناوری"
+            else -> null
+        }
+    }
+
     private fun googleNews(query: String): List<RawResult> {
         val encoded = URLEncoder.encode(query, "UTF-8")
         val xml = getText("https://news.google.com/rss/search?q=$encoded&hl=fa&gl=IR&ceid=IR:fa")
@@ -128,14 +144,62 @@ class IndependentSearchEngine {
         }.toList()
     }
 
+    private fun crypto(query: String): List<RawResult> {
+        val symbol = Regex("\\b(bitcoin|btc|ethereum|eth|solana|sol|tether|usdt)\\b", RegexOption.IGNORE_CASE)
+            .find(query)?.value?.lowercase() ?: return emptyList()
+        val id = when (symbol) {
+            "btc", "bitcoin" -> "bitcoin"
+            "eth", "ethereum" -> "ethereum"
+            "sol", "solana" -> "solana"
+            else -> "tether"
+        }
+        val json = get("https://api.coingecko.com/api/v3/simple/price?ids=" + id + "&vs_currencies=usd,irr&include_24hr_change=true")
+        val coin = json.optJSONObject(id) ?: return emptyList()
+        val usd = coin.optDouble("usd", Double.NaN)
+        val irr = coin.optDouble("irr", Double.NaN)
+        val change = coin.optDouble("usd_24h_change", Double.NaN)
+        val text = "قیمت فعلی " + id + ": USD=" + usd + "، IRR=" + irr + "، تغییر ۲۴ساعته=" + change + "%"
+        return listOf(RawResult("قیمت " + id, "https://www.coingecko.com/en/coins/" + id, text, "CoinGecko"))
+    }
+
+    private fun weather(query: String): List<RawResult> {
+        val city = extractCity(query) ?: return emptyList()
+        val encoded = URLEncoder.encode(city, "UTF-8")
+        val geo = get("https://geocoding-api.open-meteo.com/v1/search?name=" + encoded + "&count=1&language=fa&format=json")
+        val location = geo.optJSONArray("results")?.optJSONObject(0) ?: return emptyList()
+        val lat = location.optDouble("latitude")
+        val lon = location.optDouble("longitude")
+        val forecast = get("https://api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon + "&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&timezone=auto")
+        val current = forecast.optJSONObject("current") ?: return emptyList()
+        val text = "آب‌وهوای " + city + ": دما " + current.optDouble("temperature_2m") + "°C، احساس دما " +
+            current.optDouble("apparent_temperature") + "°C، رطوبت " + current.optInt("relative_humidity_2m") +
+            "٪، سرعت باد " + current.optDouble("wind_speed_10m") + " km/h"
+        return listOf(RawResult("آب‌وهوای " + city, "https://open-meteo.com/", text, "Open-Meteo"))
+    }
+
+    private fun extractCity(query: String): String? {
+        val normalized = query.replace("؟", " ").trim()
+        val match = Regex("(?:هوا(?:ی|یِ)?|آب.?و.?هوا)\\s+(?:در|ی)\\s+([^،,?؟]+)", RegexOption.IGNORE_CASE).find(normalized)
+        return match?.groupValues?.getOrNull(1)?.trim()?.takeIf { it.isNotBlank() }
+            ?: Regex("weather\\s+(?:in\\s+)?(.+)", RegexOption.IGNORE_CASE).find(normalized)?.groupValues?.getOrNull(1)?.trim()
+    }
+
+    private fun looksLikeCrypto(q: String): Boolean =
+        listOf("ارز دیجیتال", "کریپتو", "بیت کوین", "bitcoin", "btc", "اتریوم", "ethereum", "eth", "تتر", "usdt").any(q.lowercase(Locale.ROOT)::contains)
+
+    private fun looksLikeWeather(q: String): Boolean =
+        listOf("هوا", "آب و هوا", "آب‌وهوا", "weather", "دما", "بارش", "رطوبت").any(q.lowercase(Locale.ROOT)::contains)
+
     private fun rank(result: RawResult, query: String): SearchResult {
         val terms = tokenize(query)
         val haystack = (result.title + " " + result.snippet).lowercase(Locale.ROOT)
         val matches = terms.count { haystack.contains(it) }
-        val sourceBoost = when (result.source) {
-            "Wikipedia" -> 0.08
-            "Google News RSS" -> 0.10
-            else -> 0.04
+        val sourceBoost = when {
+            result.source == "Wikipedia" -> 0.08
+            result.source == "Open-Meteo" || result.source == "CoinGecko" -> 0.30
+            result.source in iranianSites.map { it.first } -> 0.16
+            result.source in mediaSites.map { it.first } -> 0.12
+            else -> 0.10
         }
         return SearchResult(
             title = result.title,
@@ -189,4 +253,27 @@ class IndependentSearchEngine {
 
     private fun canonicalUrl(url: String): String =
         url.trim().lowercase(Locale.ROOT).removeSuffix("/").substringBefore("#")
+
+    companion object {
+        private val iranianSites = listOf(
+            "IRNA" to "irna.ir",
+            "ISNA" to "isna.ir",
+            "Mehr" to "mehrnews.com",
+            "Tasnim" to "tasnimnews.com",
+            "Fars" to "farsnews.ir",
+            "Khabar Online" to "khabaronline.ir",
+            "Tabnak" to "tabnak.ir",
+            "Entekhab" to "entekhab.ir",
+            "Etemad" to "etemadonline.com",
+            "Donya-e Eqtesad" to "donya-e-eqtesad.com",
+            "Digiato" to "digiato.com",
+            "Zoomit" to "zoomit.ir"
+        )
+
+        private val mediaSites = listOf(
+            "Aparat" to "aparat.com",
+            "YouTube" to "youtube.com",
+            "Instagram" to "instagram.com"
+        )
+    }
 }

@@ -4,7 +4,6 @@ import com.shayn.app.compute.ComputeRequest
 import com.shayn.app.compute.ComputeResult
 import com.shayn.app.compute.ShaynComputeGateway
 import com.shayn.app.llm.ConversationContext
-import com.shayn.app.core.FastResponseRouter
 import com.shayn.app.llm.ResponseVerifier
 import com.shayn.app.llm.ReasoningRouter
 import com.shayn.app.llm.ShaynMemoryStore
@@ -38,25 +37,27 @@ class ShaynCore(
     private val searchIntent: SearchIntentDetector = SearchIntentDetector(),
     private val fastRouter = FastResponseRouter(memory),
     private val toolRouter = ShaynToolRouter(searchIntent),
-    private val executionPolicy = ShaynExecutionPolicy()
+    private val executionPolicy = ShaynExecutionPolicy(),
+    private val nativeIntelligence = ShaynNativeIntelligence()
 ) {
     suspend fun respond(task: ShaynTask): ShaynCoreResult {
         val prompt = task.prompt.trim()
         require(prompt.isNotEmpty()) { "پیام خالی است." }
 
         memory.rememberFrom(prompt)
-
         val routeHint = toolRouter.route(prompt, false)
+
         fastRouter.resolve(prompt)?.let { fast ->
             return ShaynCoreResult(
                 text = fast.text,
-                backendId = "fast:${fast.kind}",
+                backendId = "fast:\${fast.kind}",
                 latencyMs = 0L
             )
         }
 
         val selected = context.select(task.history, prompt)
         val plan = reasoning.plan(prompt)
+        val nativePlan = nativeIntelligence.plan(prompt)
         val knowledgeDomains = ShaynKnowledgeRegistry.compact()
         val scientificDomains = ScientificKnowledgeDomains.promptSection()
         val scientificGuides = listOf(
@@ -72,6 +73,7 @@ class ShaynCore(
         var chartTitle: String? = null
         var chartPoints = emptyList<com.shayn.app.search.SearchChartPoint>()
         var sources = emptyList<Pair<String, String>>()
+
         val knowledgeContext = buildString {
             appendLine("حوزه‌های دانش عمومی در دسترس شاین:")
             appendLine(knowledgeDomains)
@@ -84,11 +86,16 @@ class ShaynCore(
             appendLine("منابع دانش و پژوهش:")
             append(ShaynKnowledgeSources.forPrompt())
         }
+
+        val nativeContext = buildString {
+            appendLine("توانایی‌های داخلی فعال شاین: \${nativePlan.capabilities.joinToString(", ")}")
+            appendLine("راهنمای اجرای داخلی: \${nativePlan.instruction}")
+        }
+
         val effectivePrompt = if (executionPolicy.needsRetrieval(searchIntent.mode(prompt))) {
             var report = searchEngine.search(prompt)
             var toolCalls = 1
 
-            // Bounded second retrieval pass when independent evidence is weak.
             if (executionPolicy.shouldRetryRetrieval(
                     mode = searchIntent.mode(prompt),
                     resultCount = report.results.size,
@@ -115,29 +122,34 @@ class ShaynCore(
                     latencyMs = report.latencyMs + retry.latencyMs
                 )
             }
+
             imageUrls = report.results.mapNotNull { it.imageUrl }.distinct().take(6)
             val chartResult = report.results.firstOrNull { it.chartPoints.size >= 2 }
             chartTitle = chartResult?.title
             chartPoints = chartResult?.chartPoints ?: emptyList()
-            sources = report.results.map { it.source to it.url }.distinctBy { it.first + "|" + it.second }.take(8)
+            sources = report.results.map { it.source to it.url }
+                .distinctBy { it.first + "|" + it.second }
+                .take(8)
+
             val evidence = report.results.take(executionPolicy.maxEvidenceItems).joinToString("\n") {
                 "- " + it.title + " | " + it.source + " | " + it.url + "\n  " + it.snippet
             }
             val boundedEvidence = evidence.take(executionPolicy.maxEvidenceChars)
+
             if (boundedEvidence.isBlank()) {
-                "جستجوی مستقل شاین انجام شد اما منبع قابل استفاده‌ای برنگشت. پاسخ را حدس نزن و این محدودیت را صادقانه بیان کن.\n\nپرسش کاربر: " + prompt
+                "جستجوی مستقل شاین انجام شد اما منبع قابل استفاده‌ای برنگشت. پاسخ را حدس نزن و این محدودیت را صادقانه بیان کن.\n\n$nativeContext\n\nپرسش کاربر: $prompt"
             } else {
-                "روش استدلال انتخاب‌شده: ${plan.method.name}\n" +
-                    "دستور استدلال: ${plan.instruction}\n" +
-                    "دانش تخصصی محلی مرتبط با مسئله:\n" + scientificDomains + "\n\n" +
-                    "از شاین خواسته شده است بر پایه نتایج جستجوی مستقل پاسخ بدهد.\nمنابع بررسی‌شده: " +
+                "$nativeContext\nروش استدلال انتخاب‌شده: \${plan.method.name}\nدستور استدلال: \${plan.instruction}\n" +
+                    "دانش تخصصی محلی مرتبط با مسئله:\n$scientificDomains\n\n" +
+                    "بر پایه نتایج جستجوی مستقل پاسخ بده.\nمنابع بررسی‌شده: " +
                     report.sourcesSucceeded.joinToString(", ") +
-                    "\nمنابع با لینک:\n" + sources.joinToString("\n") { "- ${it.first}: ${it.second}" } +
-                    "\n\nنتایج جستجو:\n" + boundedEvidence +
-                    "\n\nپرسش کاربر:\n" + prompt
+                    "\nمنابع با لینک:\n" +
+                    sources.joinToString("\n") { "- \${it.first}: \${it.second}" } +
+                    "\n\nنتایج جستجو:\n$boundedEvidence\n\nپرسش کاربر:\n$prompt"
             }
         } else {
-            "روش استدلال انتخاب‌شده: ${plan.method.name}\nدستور استدلال: ${plan.instruction}\n" + knowledgeContext + "\n\nپرسش کاربر:\n" + prompt
+            "$nativeContext\nروش استدلال انتخاب‌شده: \${plan.method.name}\nدستور استدلال: \${plan.instruction}\n" +
+                knowledgeContext + "\n\nپرسش کاربر:\n" + prompt
         }
 
         val result: ComputeResult = gateway.complete(
@@ -153,7 +165,7 @@ class ShaynCore(
 
         return ShaynCoreResult(
             text = verified,
-            backendId = "${routeHint.name.lowercase()}:${result.backendId}",
+            backendId = "\${routeHint.name.lowercase()}:\${result.backendId}",
             latencyMs = result.latencyMs,
             imageUrls = imageUrls,
             chartTitle = chartTitle,

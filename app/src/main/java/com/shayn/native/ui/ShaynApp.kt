@@ -17,13 +17,11 @@ fun ShaynApp(modifier:Modifier=Modifier){
     })
     var drawerOpen by remember{mutableStateOf(false)}
     var settingsOpen by remember{mutableStateOf(false)}
-    var codeSettingsOpen by remember{mutableStateOf(false)}
     Surface(modifier){
         Row(Modifier.fillMaxSize()){
-            if(drawerOpen) ChatDrawer(vm.chats,vm.selectedChatId,{vm.newChat();drawerOpen=false},{vm.selectChat(it);drawerOpen=false},{drawerOpen=false},{settingsOpen=true},{codeSettingsOpen=true})
+            if(drawerOpen) ChatDrawer(vm.chats,vm.selectedChatId,{vm.newChat();drawerOpen=false},{vm.selectChat(it);drawerOpen=false},{drawerOpen=false},{settingsOpen=true})
             ChatScreen(vm.state,{drawerOpen=true},vm::send,vm::newChat,vm.modelBusy)
         }
         if(settingsOpen) ModelSettingsDialog(vm.getModelConfig(),{settingsOpen=false}){e,k,m->vm.setModelConfig(e,k,m);settingsOpen=false}
-        if(codeSettingsOpen) CodeSettingsDialog(vm.getGitHubConfig(),{codeSettingsOpen=false}){t,r,b->vm.setGitHubConfig(t,r,b);codeSettingsOpen=false}
     }
 }

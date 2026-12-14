@@ -29,3 +29,4 @@ chat-scroll-fix-20261214-02
 first-message-visible-20261214-01
 keyboard-viewport-fix-20261214-01
 manual-chat-scroll-20261214-02
+response-speed-20261214-03

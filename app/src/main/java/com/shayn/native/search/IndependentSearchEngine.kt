@@ -9,7 +9,6 @@ import java.net.HttpURLConnection
 import java.net.URLEncoder
 import java.net.URL
 import java.util.Locale
-import java.util.regex.Pattern
 import java.text.SimpleDateFormat
 
 data class SearchChartPoint(val label: String, val value: Double)

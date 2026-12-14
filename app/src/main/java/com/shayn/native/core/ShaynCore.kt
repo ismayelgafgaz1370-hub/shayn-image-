@@ -50,7 +50,7 @@ class ShaynCore(
         fastRouter.resolve(prompt)?.let { fast ->
             return ShaynCoreResult(
                 text = fast.text,
-                backendId = "fast:\${fast.kind}",
+                backendId = "fast:${fast.kind}",
                 latencyMs = 0L
             )
         }
@@ -88,8 +88,8 @@ class ShaynCore(
         }
 
         val nativeContext = buildString {
-            appendLine("توانایی‌های داخلی فعال شاین: \${nativePlan.capabilities.joinToString(", ")}")
-            appendLine("راهنمای اجرای داخلی: \${nativePlan.instruction}")
+            appendLine("توانایی‌های داخلی فعال شاین: ${nativePlan.capabilities.joinToString(", ")}")
+            appendLine("راهنمای اجرای داخلی: ${nativePlan.instruction}")
         }
 
         val effectivePrompt = if (executionPolicy.needsRetrieval(searchIntent.mode(prompt))) {
@@ -139,16 +139,16 @@ class ShaynCore(
             if (boundedEvidence.isBlank()) {
                 "جستجوی مستقل شاین انجام شد اما منبع قابل استفاده‌ای برنگشت. پاسخ را حدس نزن و این محدودیت را صادقانه بیان کن.\n\n$nativeContext\n\nپرسش کاربر: $prompt"
             } else {
-                "$nativeContext\nروش استدلال انتخاب‌شده: \${plan.method.name}\nدستور استدلال: \${plan.instruction}\n" +
+                "$nativeContext\nروش استدلال انتخاب‌شده: ${plan.method.name}\nدستور استدلال: ${plan.instruction}\n" +
                     "دانش تخصصی محلی مرتبط با مسئله:\n$scientificDomains\n\n" +
                     "بر پایه نتایج جستجوی مستقل پاسخ بده.\nمنابع بررسی‌شده: " +
                     report.sourcesSucceeded.joinToString(", ") +
                     "\nمنابع با لینک:\n" +
-                    sources.joinToString("\n") { "- \${it.first}: \${it.second}" } +
+                    sources.joinToString("\n") { "- ${it.first}: ${it.second}" } +
                     "\n\nنتایج جستجو:\n$boundedEvidence\n\nپرسش کاربر:\n$prompt"
             }
         } else {
-            "$nativeContext\nروش استدلال انتخاب‌شده: \${plan.method.name}\nدستور استدلال: \${plan.instruction}\n" +
+            "$nativeContext\nروش استدلال انتخاب‌شده: ${plan.method.name}\nدستور استدلال: ${plan.instruction}\n" +
                 knowledgeContext + "\n\nپرسش کاربر:\n" + prompt
         }
 
@@ -165,7 +165,7 @@ class ShaynCore(
 
         return ShaynCoreResult(
             text = verified,
-            backendId = "\${routeHint.name.lowercase()}:\${result.backendId}",
+            backendId = "${routeHint.name.lowercase()}:${result.backendId}",
             latencyMs = result.latencyMs,
             imageUrls = imageUrls,
             chartTitle = chartTitle,

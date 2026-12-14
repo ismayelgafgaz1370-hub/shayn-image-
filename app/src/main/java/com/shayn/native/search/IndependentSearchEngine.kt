@@ -55,17 +55,17 @@ class IndependentSearchEngine {
         jobs += "Google News" to suspend { googleNews(clean) }
         queryVariants(clean).forEachIndexed { index, variant -> jobs += "Google Search $index" to suspend { googleNews(variant) } }
         category(clean)?.let { cat -> jobs += "News:" + cat to suspend { googleNews(cat + " " + clean) } }
-        iranianSites.forEach { (name, domain) -> jobs += name to suspend { googleNews("site:" + domain + " " + clean) } }
-        mediaSites.forEach { (name, domain) -> jobs += name to suspend { googleNews("site:" + domain + " " + clean) } }
-        referenceSites.forEach { (name, domain) -> jobs += name to suspend { googleNews("site:" + domain + " " + clean) } }
+        if (looksLikeIranianNews(clean)) iranianSites.forEach { (name, domain) -> jobs += name to suspend { googleNews("site:" + domain + " " + clean) } }
+        if (looksLikeMedia(clean)) mediaSites.forEach { (name, domain) -> jobs += name to suspend { googleNews("site:" + domain + " " + clean) } }
+        if (looksLikeReference(clean)) referenceSites.forEach { (name, domain) -> jobs += name to suspend { googleNews("site:" + domain + " " + clean) } }
         majorNewsSources.forEach { (name, domain) ->
             if (looksLikeNews(clean)) jobs += name to suspend { googleNews("site:" + domain + " " + clean) }
         }
         if (looksLikeRecords(clean)) jobs += "Guinness World Records" to suspend { googleNews("site:guinnessworldrecords.com " + clean) }
         if (looksLikeCinema(clean)) cinemaSites.forEach { (name, domain) -> jobs += name to suspend { googleNews("site:" + domain + " " + clean) } }
-        shoppingSites.forEach { (name, domain) -> jobs += name to suspend { googleNews("site:" + domain + " " + clean) } }
+        if (looksLikeShopping(clean)) shoppingSites.forEach { (name, domain) -> jobs += name to suspend { googleNews("site:" + domain + " " + clean) } }
         if (looksLikeTravel(clean)) travelSites.forEach { (name, domain) -> jobs += name to suspend { googleNews("site:" + domain + " " + clean) } }
-        rssSources.forEach { (name, feed) -> jobs += name to suspend { rssFeed(feed, name) } }
+        relevantRssSources(clean).forEach { (name, feed) -> jobs += name to suspend { rssFeed(feed, name) } }
         if (looksLikeCrypto(clean)) {
             jobs += "CoinGecko" to suspend { crypto(clean) }
             jobs += "CoinPaprika" to suspend { cryptoPaprika(clean) }
@@ -401,6 +401,7 @@ class IndependentSearchEngine {
 
     private fun queryVariants(query: String): List<String> {
         val q = query.trim()
+        if (!looksLikeNews(q)) return listOf(q)
         val variants = linkedSetOf<String>()
         variants += q
         if (!q.contains("اخبار") && !q.contains("خبر")) variants += "$q اخبار"
@@ -408,6 +409,31 @@ class IndependentSearchEngine {
         if (q.contains("ایران") || q.contains("ایرانی")) variants += "$q ایران"
         return variants.take(3)
     }
+
+    private fun relevantRssSources(query: String): List<Pair<String, String>> {
+        val q = query.lowercase(Locale.ROOT)
+        return rssSources.filter { (name, _) ->
+            when {
+                listOf("ورزش", "ورزشی", "فوتبال", "بسکتبال", "تنیس", "sports", "football").any(q::contains) -> name == "ESPN"
+                listOf("کریپتو", "ارز دیجیتال", "بیت کوین", "bitcoin", "crypto").any(q::contains) -> name == "CoinDesk"
+                listOf("تکنولوژی", "فناوری", "هوش مصنوعی", "tech", "technology").any(q::contains) -> name in setOf("Ars Technica", "The Verge", "TechCrunch")
+                listOf("علم", "علمی", "پژوهش", "فضا", "ناسا", "science", "nasa").any(q::contains) -> name in setOf("NASA", "ScienceDaily")
+                else -> looksLikeNews(q) && name in setOf("Ars Technica", "The Verge", "TechCrunch")
+            }
+        }
+    }
+
+    private fun looksLikeIranianNews(q: String): Boolean =
+        listOf("ایران", "ایرانی", "تهران", "مجلس", "دولت", "رئیس جمهور", "ریال", "تومان").any(q.lowercase(Locale.ROOT)::contains)
+
+    private fun looksLikeMedia(q: String): Boolean =
+        listOf("ویدیو", "ویدئو", "آپارات", "یوتیوب", "اینستاگرام", "video", "youtube", "instagram").any(q.lowercase(Locale.ROOT)::contains)
+
+    private fun looksLikeReference(q: String): Boolean =
+        listOf("رئیس جمهور", "رییس جمهور", "زندگینامه", "بیوگرافی", "رکورد", "نوبل", "champion", "real madrid", "uefa", "fifa", "biography").any(q.lowercase(Locale.ROOT)::contains)
+
+    private fun looksLikeShopping(q: String): Boolean =
+        listOf("خرید", "قیمت", "مقایسه قیمت", "دیجی کالا", "ترب", "دیواره", "اسنپ", "تکنولایف", "torob", "digikala").any(q.lowercase(Locale.ROOT)::contains)
 
     private fun rssFeed(feed: String, source: String): List<RawResult> {
         val xml = getText(feed)
@@ -444,15 +470,27 @@ class IndependentSearchEngine {
 
     private fun getText(url: String): String {
         val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 7000
-            readTimeout = 9000
+            connectTimeout = 3500
+            readTimeout = 5500
             requestMethod = "GET"
             setRequestProperty("User-Agent", "ShaynSearch/1.0 Android")
             setRequestProperty("Accept", "application/json,application/xml,text/xml,text/plain")
         }
         return try {
             if (connection.responseCode !in 200..299) error("HTTP " + connection.responseCode)
-            connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            connection.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
+                val out = StringBuilder()
+                val buffer = CharArray(8192)
+                var total = 0
+                while (true) {
+                    val count = reader.read(buffer)
+                    if (count < 0) break
+                    total += count
+                    if (total > 1_000_000) break
+                    out.append(buffer, 0, count)
+                }
+                out.toString()
+            }
         } finally {
             connection.disconnect()
         }

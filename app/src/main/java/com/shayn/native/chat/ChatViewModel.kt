@@ -4,10 +4,15 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.shayn.app.llm.ShaynLocalBrain
 import com.shayn.app.compute.AIsHomeBackend
-import com.shayn.app.compute.ComputeRequest
 import com.shayn.app.compute.ShaynComputeGateway
+import com.shayn.app.core.ShaynCore
+import com.shayn.app.core.ShaynTask
+import com.shayn.app.llm.ShaynLocalBrain
+import com.shayn.app.llm.ShaynMemoryStore
+import com.shayn.app.llm.ConversationContext
+import com.shayn.app.llm.ReasoningRouter
+import com.shayn.app.llm.ResponseVerifier
 import kotlinx.coroutines.*
 import org.json.JSONArray
 import org.json.JSONObject
@@ -17,6 +22,7 @@ class ChatViewModel(context:Context) {
     var chats by mutableStateOf(listOf(ChatSummary("1","گفتگوی جدید"))); private set
     var selectedChatId by mutableStateOf("1"); private set
     private var nextId=1L
+    private val appContext=context.applicationContext
     private val chatPrefs = appContext.getSharedPreferences("shayn_chat_history", Context.MODE_PRIVATE)
 
     init {
@@ -53,8 +59,8 @@ class ChatViewModel(context:Context) {
         state = newState
         saveMessages(newState.messages)
     }
+
     private val scope=CoroutineScope(SupervisorJob()+Dispatchers.Main.immediate)
-    private val appContext=context.applicationContext
     private val brain=ShaynLocalBrain(appContext)
 
     private val aisHomeKey: String?
@@ -72,6 +78,14 @@ class ChatViewModel(context:Context) {
         )
     )
 
+    private val core = ShaynCore(
+        gateway = computeGateway,
+        memory = ShaynMemoryStore(appContext),
+        context = ConversationContext(),
+        reasoning = ReasoningRouter(),
+        verifier = ResponseVerifier()
+    )
+
     fun send(text:String){
         val t=text.trim(); if(t.isEmpty()||state.busy)return
         val user=ChatMessage(nextId++,t,true)
@@ -86,16 +100,34 @@ class ChatViewModel(context:Context) {
                 }
             }
             try {
-                val answer=computeGateway.complete(ComputeRequest(prompt=t, history=history)).text
-                updateState(state.copy(messages=state.messages.dropLast(1)+ChatMessage(pending.id,answer,false),busy=false,status=null))
+                val result=core.respond(ShaynTask(prompt=t, history=history))
+                updateState(state.copy(
+                    messages=state.messages.dropLast(1)+ChatMessage(pending.id,result.text,false),
+                    busy=false,
+                    status=null
+                ))
             } catch(e:Exception) {
                 val msg=e.message ?: "خطای نامشخص"
-                updateState(state.copy(messages=state.messages.dropLast(1)+ChatMessage(pending.id,"پاسخ‌گویی با خطا روبه‌رو شد: "+msg,false),busy=false,status=null))
+                updateState(state.copy(
+                    messages=state.messages.dropLast(1)+ChatMessage(pending.id,"پاسخ‌گویی با خطا روبه‌رو شد: "+msg,false),
+                    busy=false,
+                    status=null
+                ))
             } finally {
                 statusJob.cancel()
             }
         }
     }
-    fun newChat(){ val id=(chats.size+1).toString(); chats=listOf(ChatSummary(id,"گفتگوی جدید"))+chats; selectedChatId=id; updateState(ChatState()) }
-    fun selectChat(id:String){ selectedChatId=id; updateState(ChatState()) }
+
+    fun newChat(){
+        val id=(chats.size+1).toString()
+        chats=listOf(ChatSummary(id,"گفتگوی جدید"))+chats
+        selectedChatId=id
+        updateState(ChatState())
+    }
+
+    fun selectChat(id:String){
+        selectedChatId=id
+        updateState(ChatState())
+    }
 }

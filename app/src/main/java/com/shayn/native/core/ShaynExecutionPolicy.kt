@@ -20,10 +20,11 @@ data class ShaynExecutionPolicy(
         mode: SearchMode,
         resultCount: Int,
         sourceCount: Int,
-        callsUsed: Int
+        callsUsed: Int,
+        answerability: Double = 1.0
     ): Boolean {
         if (!needsRetrieval(mode)) return false
         if (callsUsed >= maxToolCalls) return false
-        return resultCount < minUsefulResults || sourceCount < 2
+        return resultCount < minUsefulResults || sourceCount < 2 || answerability < 0.45
     }
 }

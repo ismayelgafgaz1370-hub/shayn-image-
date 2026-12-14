@@ -10,7 +10,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalLayoutDirection
 
 @Composable
 fun ChatScreen(state: ChatState, onMenu: () -> Unit, onSend: (String) -> Unit, onNewChat: () -> Unit) {
@@ -48,15 +50,26 @@ fun ChatScreen(state: ChatState, onMenu: () -> Unit, onSend: (String) -> Unit, o
                 }
             }
         }
-        Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), tonalElevation = 2.dp) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.Bottom) {
-                IconButton(onClick = {}) { Icon(Icons.Default.AttachFile, "افزودن فایل") }
-                Box(Modifier.weight(1f)) {
-                    OutlinedTextField(value = draft, onValueChange = { draft = it }, modifier = Modifier.fillMaxWidth(), placeholder = { Text("پیام خود را بنویسید...") }, maxLines = 6,
-                        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = MaterialTheme.colorScheme.surface, unfocusedBorderColor = MaterialTheme.colorScheme.surface))
-                }
-                IconButton(onClick = { if (draft.isNotBlank()) { onSend(draft); draft = "" } }) {
-                    Icon(if (draft.isBlank()) Icons.Default.Mic else Icons.Default.Send, "ارسال")
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), tonalElevation = 2.dp) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.Bottom) {
+                    IconButton(onClick = { if (draft.isNotBlank()) { onSend(draft); draft = "" } }) {
+                        Icon(if (draft.isBlank()) Icons.Default.Mic else Icons.Default.Send, "ارسال")
+                    }
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                        OutlinedTextField(
+                            value = draft,
+                            onValueChange = { draft = it },
+                            modifier = Modifier.weight(1f),
+                            placeholder = { Text("پیام خود را بنویسید...") },
+                            maxLines = 6,
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = MaterialTheme.colorScheme.surface,
+                                unfocusedBorderColor = MaterialTheme.colorScheme.surface
+                            )
+                        )
+                    }
+                    IconButton(onClick = {}) { Icon(Icons.Default.AttachFile, "افزودن فایل") }
                 }
             }
         }

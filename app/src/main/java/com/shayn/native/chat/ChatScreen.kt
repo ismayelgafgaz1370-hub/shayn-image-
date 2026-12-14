@@ -2,6 +2,7 @@ package com.shayn.app.chat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -51,25 +52,43 @@ fun ChatScreen(state: ChatState, onMenu: () -> Unit, onSend: (String) -> Unit, o
             }
         }
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), tonalElevation = 2.dp) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.Bottom) {
-                    IconButton(onClick = { if (draft.isNotBlank()) { onSend(draft); draft = "" } }) {
+            Surface(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+                shape = RoundedCornerShape(26.dp),
+                tonalElevation = 3.dp,
+                shadowElevation = 2.dp
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 7.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.Bottom
+                ) {
+                    FilledIconButton(
+                        onClick = { if (draft.isNotBlank()) { onSend(draft); draft = "" } },
+                        modifier = Modifier.size(44.dp),
+                        shape = CircleShape
+                    ) {
                         Icon(if (draft.isBlank()) Icons.Default.Mic else Icons.Default.Send, "ارسال")
                     }
                     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                        OutlinedTextField(
+                        BasicTextField(
                             value = draft,
                             onValueChange = { draft = it },
-                            modifier = Modifier.weight(1f),
-                            placeholder = { Text("پیام خود را بنویسید...") },
+                            modifier = Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 10.dp),
+                            textStyle = LocalTextStyle.current.copy(color = MaterialTheme.colorScheme.onSurface),
                             maxLines = 6,
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = MaterialTheme.colorScheme.surface,
-                                unfocusedBorderColor = MaterialTheme.colorScheme.surface
-                            )
+                            decorationBox = { innerTextField ->
+                                Box(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+                                    if (draft.isBlank()) {
+                                        Text("پیام خود را بنویسید...", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    innerTextField()
+                                }
+                            }
                         )
                     }
-                    IconButton(onClick = {}) { Icon(Icons.Default.AttachFile, "افزودن فایل") }
+                    IconButton(onClick = {}, modifier = Modifier.size(44.dp)) {
+                        Icon(Icons.Default.AttachFile, "افزودن فایل")
+                    }
                 }
             }
         }

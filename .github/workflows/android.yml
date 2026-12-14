@@ -17,11 +17,11 @@ jobs:
           gradle-version: "8.10.2"
       - name: Download open licensed knowledge books
         run: bash scripts/download_open_knowledge.sh
-      - name: Build debug APK
+      - name: Build standalone Shayn APK
         run: gradle --no-daemon :app:assembleDebug --stacktrace
-      - name: Upload debug APK
+      - name: Upload standalone Shayn APK
         uses: actions/upload-artifact@v4
         with:
-          name: shayn-debug-apk
+          name: shayn-standalone-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error

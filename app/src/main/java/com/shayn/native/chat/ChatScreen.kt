@@ -294,6 +294,7 @@ private fun PriceChart(title: String, points: List<ChatChartPoint>) {
     val min = safe.minOf { it.value }
     val max = safe.maxOf { it.value }
     val range = (max - min).takeIf { it > 0.0 } ?: 1.0
+    val chartColor = MaterialTheme.colorScheme.primary
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
@@ -313,7 +314,7 @@ private fun PriceChart(title: String, points: List<ChatChartPoint>) {
                 }
                 drawPath(
                     path = path,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = chartColor,
                     style = androidx.compose.ui.graphics.drawscope.Stroke(width = 5f)
                 )
             }

@@ -93,18 +93,18 @@ fun ChatScreen(state: ChatState, onMenu: () -> Unit, onSend: (String) -> Unit, o
         }
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Surface(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
                 shape = RoundedCornerShape(28.dp),
                 tonalElevation = 3.dp,
                 shadowElevation = 2.dp
             ) {
                 Row(
-                    Modifier.fillMaxWidth().heightIn(min = 58.dp).padding(horizontal = 5.dp, vertical = 5.dp),
+                    Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 5.dp, vertical = 3.dp),
                     verticalAlignment = Alignment.Bottom
                 ) {
                     FilledIconButton(
                         onClick = { if (draft.isNotBlank()) { onSend(draft); draft = "" } },
-                        modifier = Modifier.size(44.dp),
+                        modifier = Modifier.size(40.dp),
                         shape = CircleShape
                     ) {
                         Icon(if (draft.isBlank()) Icons.Default.Mic else Icons.Default.Send, "ارسال")
@@ -113,7 +113,7 @@ fun ChatScreen(state: ChatState, onMenu: () -> Unit, onSend: (String) -> Unit, o
                         BasicTextField(
                             value = draft,
                             onValueChange = { draft = it },
-                            modifier = Modifier.weight(1f).padding(horizontal = 8.dp, vertical = 7.dp),
+                            modifier = Modifier.weight(1f).padding(horizontal = 8.dp, vertical = 4.dp),
                             textStyle = LocalTextStyle.current.copy(color = MaterialTheme.colorScheme.onSurface),
                             maxLines = 6,
                             decorationBox = { innerTextField ->
@@ -124,7 +124,7 @@ fun ChatScreen(state: ChatState, onMenu: () -> Unit, onSend: (String) -> Unit, o
                             }
                         )
                     }
-                    IconButton(onClick = {}, modifier = Modifier.size(44.dp)) {
+                    IconButton(onClick = {}, modifier = Modifier.size(40.dp)) {
                         Icon(Icons.Default.AttachFile, "افزودن فایل")
                     }
                 }

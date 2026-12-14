@@ -1,0 +1,65 @@
+[
+  {
+    "title": "OpenStax Calculus Volume 1",
+    "file": "openstax/calculus-volume-1.pdf",
+    "url": "https://assets.openstax.org/oscms-prodcms/media/documents/calculus-volume-1_-_WEB.pdf",
+    "license": "CC BY-NC-SA 4.0",
+    "source": "OpenStax / Rice University"
+  },
+  {
+    "title": "OpenStax University Physics Volume 1",
+    "file": "openstax/university-physics-volume-1.pdf",
+    "url": "https://assets.openstax.org/oscms-prodcms/media/documents/UniversityPhysicsVol1-WEB.pdf",
+    "license": "CC BY 4.0",
+    "source": "OpenStax / Rice University"
+  },
+  {
+    "title": "OpenStax University Physics Volume 2",
+    "file": "openstax/university-physics-volume-2.pdf",
+    "url": "https://assets.openstax.org/oscms-prodcms/media/documents/UniversityPhysicsVolume2-WEB_5eNhMSa.pdf",
+    "license": "CC BY 4.0",
+    "source": "OpenStax / Rice University"
+  },
+  {
+    "title": "OpenStax Biology 2e",
+    "file": "openstax/biology-2e.pdf",
+    "url": "https://assets.openstax.org/oscms-prodcms/media/documents/Biology2e-WEB_ICOFkGu.pdf",
+    "license": "CC BY 4.0",
+    "source": "OpenStax / Rice University"
+  },
+  {
+    "title": "OpenStax Chemistry 2e",
+    "file": "openstax/chemistry-2e.pdf",
+    "url": "https://assets.openstax.org/oscms-prodcms/media/documents/Chemistry2e-WEB.pdf",
+    "license": "CC BY 4.0",
+    "source": "OpenStax / Rice University"
+  },
+  {
+    "title": "OpenStax Anatomy and Physiology 2e",
+    "file": "openstax/anatomy-and-physiology-2e.pdf",
+    "url": "https://assets.openstax.org/oscms-prodcms/media/documents/AnatomyandPhysiology2e-WEB.pdf",
+    "license": "CC BY 4.0",
+    "source": "OpenStax / Rice University"
+  },
+  {
+    "title": "OpenStax College Physics 2e",
+    "file": "openstax/college-physics-2e.pdf",
+    "url": "https://assets.openstax.org/oscms-prodcms/media/documents/CollegePhysics2e-WEB.pdf",
+    "license": "CC BY 4.0",
+    "source": "OpenStax / Rice University"
+  },
+  {
+    "title": "OpenStax Introductory Statistics 2e",
+    "file": "openstax/introductory-statistics-2e.pdf",
+    "url": "https://assets.openstax.org/oscms-prodcms/media/documents/Introductory_Statistics_2e_-_WEB.pdf",
+    "license": "CC BY 4.0",
+    "source": "OpenStax / Rice University"
+  },
+  {
+    "title": "OpenStax Microbiology",
+    "file": "openstax/microbiology.pdf",
+    "url": "https://assets.openstax.org/oscms-prodcms/media/documents/Microbiology-WEB.pdf",
+    "license": "CC BY 4.0",
+    "source": "OpenStax / Rice University"
+  }
+]

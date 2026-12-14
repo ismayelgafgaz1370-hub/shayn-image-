@@ -183,11 +183,22 @@ class ShaynCore(
         }
         val boundedEvidence = evidence.take(executionPolicy.maxEvidenceChars)
 
+        val searchMode = searchIntent.mode(prompt)
+        val modeInstruction = when (searchMode) {
+            SearchMode.NEWS ->
+                "این یک پرسش خبری است. خبرهای تکراری را یکپارچه کن، فقط بر اساس شواهد پاسخ بده، زمان و تفاوت منابع را در نظر بگیر و اگر منابع اختلاف دارند صریحاً اختلاف را بگو."
+            SearchMode.LIVE_DATA ->
+                "این یک پرسش داده زنده است. مقدار فعلی را از داده‌های بازیابی‌شده استخراج کن، زمان و واحد را روشن نگه دار و اگر منبع کافی نیست حدس نزن."
+            SearchMode.WEB ->
+                "این یک پرسش وب است. پاسخ را از نتایج مرتبط بساز، نتیجه خام را کپی نکن و فقط منابع واقعاً استفاده‌شده را ذکر کن."
+            SearchMode.NONE -> "پاسخ مستقیم و بدون ادعای جستجوی اینترنتی بده."
+        }
         val effectivePrompt = if (boundedEvidence.isBlank()) {
             "جستجوی مستقل شاین انجام شد اما منبع قابل استفاده‌ای برنگشت. پاسخ را حدس نزن و این محدودیت را صادقانه بیان کن."
         } else {
-            "بر پایه نتایج جستجوی مستقل پاسخ بده.\nمنابع بررسی‌شده: " +
-                report.sourcesSucceeded.joinToString(", ") +
+            "$modeInstruction\n" +
+                "بر پایه نتایج جستجوی مستقل پاسخ بده.\n" +
+                "منابع بررسی‌شده: " + report.sourcesSucceeded.joinToString(", ") +
                 "\nمنابع با لینک:\n" +
                 sources.joinToString("\n") { "- ${it.first}: ${it.second}" } +
                 "\n\nکیفیت شواهد: " + (report.answerability * 100).toInt() + "٪" +

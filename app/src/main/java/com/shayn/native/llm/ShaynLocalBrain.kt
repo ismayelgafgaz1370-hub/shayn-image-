@@ -43,6 +43,14 @@ class ShaynLocalBrain(context: Context) {
         withContext(Dispatchers.Default) {
             val text = userText.trim()
             memory.rememberFrom(text)
+
+            // پاسخ‌های بسیار ساده را بدون بارگذاری مدل پاسخ بده تا تأخیر اولیه نداشته باشند.
+            val quick = when (text.lowercase()) {
+                "سلام", "سلام!", "سلام.", "درود", "درود!" -> "سلام اسماعیل 🌹 در خدمتم."
+                "خوبی", "خوبی؟" -> "ممنون، خوبم 🌹 در خدمتم."
+                else -> null
+            }
+            if (quick != null) return@withContext quick
             val plan = reasoningRouter.plan(text)
             val selected = contextSelector.select(history, text)
 

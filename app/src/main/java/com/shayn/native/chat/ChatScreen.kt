@@ -24,15 +24,15 @@ fun ChatScreen(state: ChatState, onMenu: () -> Unit, onSend: (String) -> Unit, o
     var draft by remember { mutableStateOf("") }
     val list = rememberLazyListState()
     val visibleMessages = remember(state.messages) { state.messages.filterNot { it.pending } }
-
     val lastUserMessageId = visibleMessages.lastOrNull { it.fromUser }?.id
 
-    LaunchedEffect(lastUserMessageId) {
+    LaunchedEffect(lastUserMessageId, visibleMessages.size) {
         val targetId = lastUserMessageId ?: return@LaunchedEffect
         val targetIndex = visibleMessages.indexOfFirst { it.id == targetId }
         if (targetIndex >= 0) {
             kotlinx.coroutines.yield()
-            list.animateScrollToItem(targetIndex)
+            kotlinx.coroutines.delay(50)
+            list.scrollToItem(targetIndex, 0)
         }
     }
 
@@ -54,7 +54,7 @@ fun ChatScreen(state: ChatState, onMenu: () -> Unit, onSend: (String) -> Unit, o
                     state = list,
                     modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(vertical = 16.dp)
+                    contentPadding = PaddingValues(top = 16.dp, bottom = 16.dp)
                 ) {
                     items(visibleMessages, key = { it.id }) { MessageBubble(it) }
                 }
@@ -65,7 +65,7 @@ fun ChatScreen(state: ChatState, onMenu: () -> Unit, onSend: (String) -> Unit, o
         }
         state.status?.let { status ->
             val downloading = status.contains("در حال دانلود")
-            val percent = Regex("""(d+)%""").find(status)?.groupValues?.getOrNull(1)?.toFloatOrNull()?.div(100f)
+            val percent = Regex("""(\d+)%""").find(status)?.groupValues?.getOrNull(1)?.toFloatOrNull()?.div(100f)
             Surface(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
                 shape = RoundedCornerShape(14.dp),

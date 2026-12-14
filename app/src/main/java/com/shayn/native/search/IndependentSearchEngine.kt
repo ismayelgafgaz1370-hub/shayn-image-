@@ -4,6 +4,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import org.json.JSONArray
 import java.net.HttpURLConnection
 import java.net.URLEncoder
@@ -24,12 +26,23 @@ data class SearchResult(
     val chartPoints: List<SearchChartPoint> = emptyList()
 )
 
+data class SourceDiagnostic(
+    val source: String,
+    val status: String,
+    val latencyMs: Long,
+    val detail: String? = null
+)
+
 data class SearchReport(
     val query: String,
     val results: List<SearchResult>,
     val sourcesAttempted: List<String>,
     val sourcesSucceeded: List<String>,
-    val latencyMs: Long
+    val latencyMs: Long,
+    val diagnostics: List<SourceDiagnostic> = emptyList(),
+    val answerability: Double = 0.0,
+    val conflicts: List<String> = emptyList(),
+    val fromCache: Boolean = false
 )
 
 class IndependentSearchEngine {
@@ -48,7 +61,15 @@ class IndependentSearchEngine {
         require(clean.isNotEmpty()) { "عبارت جستجو خالی است." }
 
         val started = System.currentTimeMillis()
+        val cacheKey = cacheKey(clean, limit)
+        cacheGet(cacheKey)?.let { cached ->
+            return@coroutineScope cached.copy(
+                latencyMs = System.currentTimeMillis() - started,
+                fromCache = true
+            )
+        }
         val jobs = mutableListOf<Pair<String, suspend () -> List<RawResult>>>()
+
         jobs += "Wikipedia" to suspend { wikipedia(clean) }
         jobs += "DuckDuckGo" to suspend { duckDuckGo(clean) }
         jobs += "Google News" to suspend { googleNews(clean) }
@@ -75,8 +96,27 @@ class IndependentSearchEngine {
             jobs += "Crossref" to suspend { crossref(clean) }
         }
 
+        val semaphore = Semaphore(permits = 6)
         val results = jobs.map { (name, task) ->
-            async(Dispatchers.IO) { name to runCatching { task() }.getOrElse { emptyList() } }
+            async(Dispatchers.IO) {
+                semaphore.withPermit {
+                    val sourceStarted = System.currentTimeMillis()
+                    val outcome = runCatching { task() }
+                    val diagnostic = when {
+                        outcome.isSuccess && outcome.getOrNull().orEmpty().isNotEmpty() ->
+                            SourceDiagnostic(name, "SUCCESS", System.currentTimeMillis() - sourceStarted)
+                        outcome.isSuccess ->
+                            SourceDiagnostic(name, "EMPTY", System.currentTimeMillis() - sourceStarted)
+                        else -> SourceDiagnostic(
+                            name,
+                            classifyFailure(outcome.exceptionOrNull()),
+                            System.currentTimeMillis() - sourceStarted,
+                            outcome.exceptionOrNull()?.message?.take(180)
+                        )
+                    }
+                    Triple(name, outcome.getOrElse { emptyList() }, diagnostic)
+                }
+            }
         }.map { it.await() }
 
         val succeeded = results.filter { it.second.isNotEmpty() }.map { it.first }.distinct()
@@ -89,13 +129,20 @@ class IndependentSearchEngine {
             .sortedByDescending { it.score }
             .take(limit.coerceIn(1, 20))
 
-        SearchReport(
+        val answerability = answerability(merged, clean)
+        val conflicts = detectConflicts(merged)
+        val report = SearchReport(
             query = clean,
             results = merged,
             sourcesAttempted = jobs.map { it.first }.distinct(),
             sourcesSucceeded = succeeded,
-            latencyMs = System.currentTimeMillis() - started
+            latencyMs = System.currentTimeMillis() - started,
+            diagnostics = results.map { it.third },
+            answerability = answerability,
+            conflicts = conflicts
         )
+        cachePut(cacheKey, report)
+        report
     }
 
     private fun wikipedia(query: String): List<RawResult> {
@@ -166,12 +213,13 @@ class IndependentSearchEngine {
             val title = xmlTag(block, "title")
             val link = xmlTag(block, "link")
             val description = stripHtml(xmlTag(block, "description"))
+            val publisher = stripHtml(xmlTag(block, "source"))
             val published = parseDate(xmlTag(block, "pubDate"))
             val image = xmlAttr(block, "media:content", "url")
                 .ifBlank { xmlAttr(block, "media:thumbnail", "url") }
                 .ifBlank { xmlAttr(block, "enclosure", "url") }
             if (title.isBlank() || link.isBlank()) null
-            else RawResult(title, link, description, "Google News RSS", image.ifBlank { null }, published)
+            else RawResult(title, link, description, publisher.ifBlank { "Google News RSS" }, image.ifBlank { null }, published)
         }.toList()
     }
 
@@ -449,7 +497,7 @@ class IndependentSearchEngine {
     }
 
     private suspend fun enrichImages(results: List<RawResult>): List<RawResult> = coroutineScope {
-        results.map { result ->
+        results.take(6).map { result ->
             async(Dispatchers.IO) {
         if (!result.imageUrl.isNullOrBlank()) result else runCatching {
             val html = getText(result.url)
@@ -460,7 +508,7 @@ class IndependentSearchEngine {
             result.copy(imageUrl = image)
             }.getOrElse { result }
             }
-        }.awaitAll()
+        }.awaitAll() + results.drop(6)
     }
 
     private fun parseDate(value: String): Long? {
@@ -541,7 +589,68 @@ class IndependentSearchEngine {
     private fun canonicalUrl(url: String): String =
         url.trim().lowercase(Locale.ROOT).removeSuffix("/").substringBefore("#")
 
+    private fun classifyFailure(error: Throwable?): String {
+        val message = (error?.message ?: "").lowercase(Locale.ROOT)
+        return when {
+            error is java.net.SocketTimeoutException || message.contains("timeout") -> "TIMEOUT"
+            message.contains("403") || message.contains("429") || message.contains("captcha") ||
+                message.contains("forbidden") || message.contains("blocked") -> "BLOCKED"
+            message.contains("http ") -> "HTTP_ERROR"
+            error is java.net.UnknownHostException || message.contains("unable to resolve") ||
+                message.contains("network") -> "NETWORK_ERROR"
+            else -> "PARSE_ERROR"
+        }
+    }
+
+    private fun answerability(results: List<SearchResult>, query: String): Double {
+        if (results.isEmpty()) return 0.0
+        val terms = tokenize(query)
+        val strong = results.count { result ->
+            val text = (result.title + " " + result.snippet).lowercase(Locale.ROOT)
+            val hits = terms.count { text.contains(it) }
+            hits >= maxOf(1, terms.size / 3)
+        }
+        val diversity = results.map { it.source }.distinct().size.coerceAtMost(4) / 4.0
+        return ((strong.toDouble() / results.size.coerceAtLeast(1)) * 0.7 + diversity * 0.3).coerceIn(0.0, 1.0)
+    }
+
+    private fun detectConflicts(results: List<SearchResult>): List<String> {
+        val numeric = results.mapNotNull { result ->
+            val numbers = Regex("""(?<![A-Za-z])[-+]?\d+(?:[.,]\d+)?%?""").findAll(result.snippet)
+                .map { it.value.replace(",", ".") }.toList()
+            if (numbers.isEmpty()) null else result.source to numbers.take(8)
+        }
+        if (numeric.size < 2) return emptyList()
+        val unique = numeric.flatMap { it.second }.distinct()
+        return if (unique.size > 1 && numeric.map { it.second.firstOrNull() }.filterNotNull().distinct().size > 1) {
+            listOf("منابع جستجو درباره برخی اعداد/مقادیر اختلاف دارند؛ قبل از پاسخ نهایی باید این اختلاف بررسی شود.")
+        } else emptyList()
+    }
+
+    private fun cacheKey(query: String, limit: Int): String =
+        query.lowercase(Locale.ROOT).replace(Regex("\\s+"), " ").trim() + "|" + limit
+
+    private fun cacheGet(key: String): SearchReport? = synchronized(cacheLock) {
+        val entry = cache[key] ?: return@synchronized null
+        if (System.currentTimeMillis() - entry.first > CACHE_TTL_MS) {
+            cache.remove(key)
+            null
+        } else entry.second
+    }
+
+    private fun cachePut(key: String, report: SearchReport) = synchronized(cacheLock) {
+        cache[key] = System.currentTimeMillis() to report
+        while (cache.size > CACHE_MAX_ENTRIES) {
+            cache.remove(cache.entries.minByOrNull { it.value.first }?.key)
+        }
+    }
+
     companion object {
+        private const val CACHE_TTL_MS = 60_000L
+        private const val CACHE_MAX_ENTRIES = 24
+        private val cacheLock = Any()
+        private val cache = LinkedHashMap<String, Pair<Long, SearchReport>>()
+
         private val majorNewsSources = listOf(
         "Reuters" to "reuters.com",
         "AP News" to "apnews.com",

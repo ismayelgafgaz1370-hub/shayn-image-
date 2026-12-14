@@ -58,6 +58,7 @@ class IndependentSearchEngine {
         iranianSites.forEach { (name, domain) -> jobs += name to suspend { googleNews("site:" + domain + " " + clean) } }
         mediaSites.forEach { (name, domain) -> jobs += name to suspend { googleNews("site:" + domain + " " + clean) } }
         referenceSites.forEach { (name, domain) -> jobs += name to suspend { googleNews("site:" + domain + " " + clean) } }
+        if (looksLikeRecords(clean)) jobs += "Guinness World Records" to suspend { googleNews("site:guinnessworldrecords.com " + clean) }
         shoppingSites.forEach { (name, domain) -> jobs += name to suspend { googleNews("site:" + domain + " " + clean) } }
         if (looksLikeTravel(clean)) travelSites.forEach { (name, domain) -> jobs += name to suspend { googleNews("site:" + domain + " " + clean) } }
         rssSources.forEach { (name, feed) -> jobs += name to suspend { rssFeed(feed, name) } }
@@ -322,6 +323,9 @@ class IndependentSearchEngine {
         }
     }
 
+    private fun looksLikeRecords(q: String): Boolean =
+        listOf("گینس", "رکورد جهانی", "رکوردهای جهان", "world record", "guinness", "guinness world records").any(q.lowercase(Locale.ROOT)::contains)
+
     private fun looksLikeTravel(q: String): Boolean =
         listOf("بلیط", "بلیت", "پرواز", "هواپیما", "قطار", "اتوبوس", "کشتی", "فری", "شناور", "ترمینال", "فرودگاه", "سفر", "رزرو", "کیش", "تهران").any(q.lowercase(Locale.ROOT)::contains)
 
@@ -546,6 +550,7 @@ class IndependentSearchEngine {
         )
 
         private val referenceSites = listOf(
+            "Guinness World Records" to "guinnessworldrecords.com",
             "White House" to "whitehouse.gov",
             "White House Historical Association" to "whitehousehistory.org",
             "Miller Center" to "millercenter.org",

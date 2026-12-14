@@ -1,6 +1,7 @@
 package com.shayn.app.llm
 import android.app.ActivityManager
 import android.content.Context
+import android.os.Environment
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -14,7 +15,12 @@ class LocalModelManager(private val context:Context){
   private val ONE_SEVEN_B=ModelProfile("Qwen3 1.7B","Qwen3-1.7B-Q4_K_M.gguf","https://huggingface.co/tauqir02/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q4_K_M.gguf?download=true",6)
   private val SIX_B=ModelProfile("Qwen3 0.6B","Qwen3-0.6B-Q4_K_M.gguf","https://huggingface.co/tauqir02/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q4_K_M.gguf?download=true",0)
  }
- private val modelDir=(context.getExternalFilesDir("models") ?: File(context.filesDir,"models")).apply{mkdirs()}
+ private val modelDir:File = File(Environment.getExternalStorageDirectory(), "Shayn/Models").apply{mkdirs()}
+ private fun ensureSharedStorageAccess(){
+  if(!Environment.isExternalStorageManager()){
+   error("دسترسی فایل‌های گوشی برای ذخیره مدل فعال نیست. از تنظیمات Android، دسترسی «Manage all files» را برای Shayn فعال کنید.")
+  }
+ }
  fun profile():ModelProfile{
   val am=context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
   val info=ActivityManager.MemoryInfo(); am.getMemoryInfo(info)
@@ -23,6 +29,7 @@ class LocalModelManager(private val context:Context){
  }
  val modelFile:File get()=File(modelDir,profile().fileName)
  suspend fun ensureModel(onProgress:(Int)->Unit={}):File=withContext(Dispatchers.IO){
+  ensureSharedStorageAccess()
   val selected=profile()
   if(modelFile.exists()&&modelFile.length()>minimumBytes(selected)){onProgress(100);return@withContext modelFile}
   val part=File(modelDir,selected.fileName+".part")
@@ -48,6 +55,7 @@ class LocalModelManager(private val context:Context){
   }finally{connection.disconnect()}
  }
  fun downloadStatus(): String {
+  if(!Environment.isExternalStorageManager()) return "دسترسی فایل‌های گوشی برای مدل فعال نیست"
   val p=profile()
   val final=modelFile
   if(final.exists() && final.length()>minimumBytes(p)) return "مدل آماده است ✓"

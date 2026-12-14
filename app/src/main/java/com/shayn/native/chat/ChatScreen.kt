@@ -1,5 +1,6 @@
 package com.shayn.app.chat
 import android.content.Intent
+import coil.compose.AsyncImage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.BasicTextField
@@ -189,10 +190,19 @@ private fun MessageBubble(m: ChatMessage) {
                     .padding(16.dp, 11.dp)
             ) { Text(m.text) }
 
+            if (!m.fromUser && !m.pending && m.imageUrls.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.End) {
+                    m.imageUrls.forEach { url ->
+                        AsyncImage(model = url, contentDescription = "تصویر نتیجه جستجو", modifier = Modifier.fillMaxWidth().heightIn(max = 220.dp).clip(RoundedCornerShape(14.dp)))
+                    }
+                }
+            }
+
             if (!m.fromUser && !m.pending) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = 2.dp),
-                    horizontalArrangement = Arrangement.End
+                    horizontalArrangement = Arrangement.Start
                 ) {
                     IconButton(
                         onClick = {

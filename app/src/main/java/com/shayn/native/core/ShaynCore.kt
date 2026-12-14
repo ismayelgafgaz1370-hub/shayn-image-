@@ -410,7 +410,9 @@ class ShaynCore {
         text.matches(Regex("^[0-9۰-۹+\\-*/().\\s]+$")) ->
             ShaynIntent.SIMPLE_MATH
         searchEmbeddedScience(text).isNotEmpty() ||
-            searchEmbeddedCoding(text).isNotEmpty() ||\n            deepReasoningMathQuantum.any { fact -> normalize(text).split(" ").any { token -> token.length > 2 && normalize(fact.title + " " + fact.text + " " + fact.domain).contains(token) } } ||\n            reasoningMathQuantum.any { fact -> normalize(fact.title + " " + fact.text + " " + fact.domain).split(" ").any { token -> token.length > 2 && normalize(text).contains(token) } } ||
+            searchEmbeddedCoding(text).isNotEmpty() ||
+            deepReasoningMathQuantum.any { fact -> normalize(text).split(" ").any { token -> token.length > 2 && normalize(fact.title + " " + fact.text + " " + fact.domain).contains(token) } } ||
+            reasoningMathQuantum.any { fact -> normalize(fact.title + " " + fact.text + " " + fact.domain).split(" ").any { token -> token.length > 2 && normalize(text).contains(token) } } ||
             expertCoding.any { fact -> normalize(fact.title + " " + fact.text).contains(normalize(text)) } ||
             searchAdvancedCoding(text).isNotEmpty() ||
             ShaynKnowledgeBase.search(text, 1).isNotEmpty() ||

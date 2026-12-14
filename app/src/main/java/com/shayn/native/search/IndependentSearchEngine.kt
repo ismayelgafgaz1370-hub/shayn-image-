@@ -58,6 +58,7 @@ class IndependentSearchEngine {
         iranianSites.forEach { (name, domain) -> jobs += name to suspend { googleNews("site:" + domain + " " + clean) } }
         mediaSites.forEach { (name, domain) -> jobs += name to suspend { googleNews("site:" + domain + " " + clean) } }
         referenceSites.forEach { (name, domain) -> jobs += name to suspend { googleNews("site:" + domain + " " + clean) } }
+        shoppingSites.forEach { (name, domain) -> jobs += name to suspend { googleNews("site:" + domain + " " + clean) } }
         rssSources.forEach { (name, feed) -> jobs += name to suspend { rssFeed(feed, name) } }
         if (looksLikeCrypto(clean)) {
             jobs += "CoinGecko" to suspend { crypto(clean) }
@@ -360,6 +361,7 @@ class IndependentSearchEngine {
             result.source in iranianSites.map { it.first } -> 0.16
             result.source in mediaSites.map { it.first } -> 0.12
             result.source in referenceSites.map { it.first } -> 0.18
+            result.source in shoppingSites.map { it.first } -> 0.20
             else -> 0.10
         }
         return SearchResult(
@@ -510,6 +512,18 @@ class IndependentSearchEngine {
             "Aparat" to "aparat.com",
             "YouTube" to "youtube.com",
             "Instagram" to "instagram.com"
+        )
+
+        private val shoppingSites = listOf(
+            "Snapp" to "snapp.ir",
+            "Divar" to "divar.ir",
+            "Digikala" to "digikala.com",
+            "Torob" to "torob.com",
+            "Technolife" to "technolife.ir",
+            "Emalls" to "emalls.ir",
+            "MoboNews" to "mobonews.net",
+            "19Kala" to "19kala.com",
+            "Kalatik" to "kalatik.com"
         )
 
         private val referenceSites = listOf(

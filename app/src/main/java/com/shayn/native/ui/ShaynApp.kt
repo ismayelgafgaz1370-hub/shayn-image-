@@ -71,15 +71,32 @@ fun ShaynApp(modifier: Modifier = Modifier) {
         }
     }
 
+    fun drawerAction(id: String) {
+        drawerOpen = false
+        val title = when (id) {
+            "search" -> "جستجو"
+            "projects" -> "پروژه‌ها"
+            "tools" -> "ابزارها"
+            "files" -> "فایل‌ها"
+            "personalization" -> "شخصی‌سازی"
+            "permissions" -> "دسترسی‌ها"
+            "wallet" -> "کیف پول"
+            "settings" -> "تنظیمات"
+            else -> return
+        }
+        Toast.makeText(context, "$title در حال آماده‌سازی است.", Toast.LENGTH_SHORT).show()
+    }
+
     Surface(modifier) {
         Row(Modifier.fillMaxSize()) {
             if (drawerOpen) {
                 ChatDrawer(
-                    vm.chats,
-                    vm.selectedChatId,
-                    { vm.newChat(); drawerOpen = false },
-                    { vm.selectChat(it); drawerOpen = false },
-                    { drawerOpen = false }
+                    chats = vm.chats,
+                    selectedId = vm.selectedChatId,
+                    onNewChat = { vm.newChat(); drawerOpen = false },
+                    onSelect = { vm.selectChat(it); drawerOpen = false },
+                    onAction = ::drawerAction,
+                    onClose = { drawerOpen = false }
                 )
             }
             ChatScreen(

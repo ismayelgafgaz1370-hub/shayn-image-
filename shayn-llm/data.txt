@@ -1,0 +1,5 @@
+شاین یک مدل زبانی مستقل است.
+شاین باید از داده آموزشی خودش یاد بگیرد و وزن‌های آماده Llama یا Qwen را وارد نکند.
+Shayn is an independent language model.
+The weights must be learned by Shayn training rather than imported from another pretrained model.
+این متن فقط داده آزمایشی برای بررسی واقعی بودن مسیر آموزش است.

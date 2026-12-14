@@ -20,36 +20,41 @@ class ShaynCore {
 
     fun respond(input: String): ShaynCoreResult {
         val text = normalize(input)
-        val intent = detectIntent(text)
         val route = ShaynKnowledgeRouter.route(text)
+        val intent = detectIntent(text)
 
         return when (intent) {
             ShaynIntent.GREETING ->
                 ShaynCoreResult("سلام اسماعیل 🌹 در خدمتم.", intent, true, route)
 
             ShaynIntent.IDENTITY ->
-                ShaynCoreResult("من شاین هستم؛ هسته محلی شاین فعلاً مسئول پردازش و پاسخ‌های پایه است.", intent, true, route)
+                ShaynCoreResult("من شاین هستم؛ هسته محلی و پایگاه دانش داخلی شاین را در اختیار دارم.", intent, true, route)
 
             ShaynIntent.HELP ->
                 ShaynCoreResult(
-                    "هسته شاین پیام را تحلیل می‌کند، نیت را تشخیص می‌دهد و برای پرسش‌های دانشی مسیر موضوعی را تا سطح زیرحوزه مشخص می‌کند.",
+                    "هسته شاین می‌تواند پیام را تحلیل کند، محاسبات پایه انجام دهد و از پایگاه دانش داخلی خودش برای مفاهیم علمی و تخصصی استفاده کند.",
                     intent,
                     true,
                     route
                 )
 
             ShaynIntent.SIMPLE_MATH ->
-                solveSimpleMath(text)?.let {
-                    ShaynCoreResult(it, intent, true, route)
-                } ?: fallback(intent, route)
+                solveSimpleMath(text)?.let { ShaynCoreResult(it, intent, true, route) }
+                    ?: fallback(intent, route)
 
-            ShaynIntent.KNOWLEDGE_QUERY ->
-                ShaynCoreResult(
-                    knowledgeResponse(route),
-                    intent,
-                    false,
-                    route
-                )
+            ShaynIntent.KNOWLEDGE_QUERY -> {
+                val matches = ShaynKnowledgeBase.search(text)
+                if (matches.isNotEmpty()) {
+                    ShaynCoreResult(
+                        knowledgeResponse(matches.first(), matches.drop(1)),
+                        intent,
+                        true,
+                        route
+                    )
+                } else {
+                    fallback(intent, route)
+                }
+            }
 
             ShaynIntent.UNKNOWN ->
                 fallback(intent, route)
@@ -72,19 +77,25 @@ class ShaynCore {
             ShaynIntent.HELP
         text.matches(Regex("^[0-9۰-۹+\\-*/().\\s]+$")) ->
             ShaynIntent.SIMPLE_MATH
-        else ->
-            if (ShaynKnowledgeRouter.route(text) != null) ShaynIntent.KNOWLEDGE_QUERY
-            else ShaynIntent.UNKNOWN
+        ShaynKnowledgeBase.search(text, 1).isNotEmpty() ||
+            ShaynKnowledgeRouter.route(text) != null ->
+            ShaynIntent.KNOWLEDGE_QUERY
+        else -> ShaynIntent.UNKNOWN
     }
 
-    private fun knowledgeResponse(route: ShaynKnowledgeRoute?): String =
-        if (route != null) {
-            "این پرسش در مسیر «" + route.domain + "» و زیرحوزه «" + route.subdomain +
-                "» قرار گرفت. شاخص دانش شاین تا " + route.knowledgeCutoff +
-                " تعریف شده و پاسخ factual باید از مدل، وب، فایل یا منبع متصل تأمین شود."
-        } else {
-            "برای این پرسش هنوز مسیر دانشی مشخصی پیدا نشد."
-        }
+    private fun knowledgeResponse(
+        entry: ShaynKnowledgeEntry,
+        related: List<ShaynKnowledgeEntry>
+    ): String {
+        val facts = if (entry.facts.isEmpty()) "" else
+            "\n\n" + entry.facts.joinToString("\n") { "• " + it }
+        val relatedText = if (related.isEmpty()) "" else
+            "\n\nموضوعات مرتبط: " + related.joinToString("، ") { it.title }
+        return "«" + entry.title + "»\n" +
+            entry.summary +
+            facts +
+            relatedText
+    }
 
     private fun solveSimpleMath(text: String): String? {
         val normalized = text
@@ -108,7 +119,7 @@ class ShaynCore {
 
     private fun fallback(intent: ShaynIntent, route: ShaynKnowledgeRoute?) =
         ShaynCoreResult(
-            "پیام دریافت شد. برای پاسخ هوشمند به این درخواست، مدل هوش مصنوعی به هسته شاین متصل می‌شود.",
+            "این موضوع در پایگاه دانش داخلی فعلی پاسخ کامل ندارد؛ مسیر آن در هسته شاین شناسایی شد.",
             intent,
             false,
             route

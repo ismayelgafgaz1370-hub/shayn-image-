@@ -10,6 +10,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.delay
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,7 +44,7 @@ fun ChatScreen(state: ChatState, onMenu: () -> Unit, onSend: (String) -> Unit, o
                 }
             }
         }
-        state.status?.let { status ->
+        if (state.busy && state.messages.lastOrNull()?.pending == true) {\n            TypingDots()\n        }\n        state.status?.let { status ->
             val downloading = status.contains("در حال دانلود")
             val percent = Regex("""(\d+)%""").find(status)?.groupValues?.getOrNull(1)?.toFloatOrNull()?.div(100f)
             Surface(
@@ -164,5 +165,22 @@ private fun MessageBubble(m: ChatMessage) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun TypingDots() {
+    var count by remember { mutableIntStateOf(1) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(350)
+            count = if (count == 4) 1 else count + 1
+        }
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 2.dp),
+        horizontalArrangement = Arrangement.End
+    ) {
+        Text(".".repeat(count), style = MaterialTheme.typography.titleLarge)
     }
 }

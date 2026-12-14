@@ -77,11 +77,6 @@ class ShaynCore(
 
         val enrichedHistory = selected.map { it.fromUser to it.text }
 
-        var imageUrls = emptyList<String>()
-        var chartTitle: String? = null
-        var chartPoints = emptyList<com.shayn.app.search.SearchChartPoint>()
-        var sources = emptyList<Pair<String, String>>()
-
         val knowledgeContext = buildString {
             appendLine("حوزه‌های دانش عمومی در دسترس شاین:")
             appendLine(knowledgeDomains)

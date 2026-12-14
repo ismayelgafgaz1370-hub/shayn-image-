@@ -11,33 +11,96 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+
 @Composable
-fun ChatScreen(state:ChatState,onMenu:()->Unit,onSend:(String)->Unit,onNewChat:()->Unit){
-    var draft by remember{mutableStateOf("")}; val list=rememberLazyListState()
-    LaunchedEffect(state.messages.size){if(state.messages.isNotEmpty())list.animateScrollToItem(state.messages.lastIndex)}
-    Column(Modifier.fillMaxSize().weight(1f)){
-        Row(Modifier.fillMaxWidth().padding(8.dp),verticalAlignment=Alignment.CenterVertically){
-            IconButton(onClick=onMenu){Icon(Icons.Default.Menu,"منو")}
-            Text("شاین",style=MaterialTheme.typography.titleMedium,modifier=Modifier.weight(1f))
-            IconButton(onClick=onNewChat){Icon(Icons.Default.Add,"گفتگوی جدید")}
+fun ChatScreen(state: ChatState, onMenu: () -> Unit, onSend: (String) -> Unit, onNewChat: () -> Unit) {
+    var draft by remember { mutableStateOf("") }
+    val list = rememberLazyListState()
+
+    LaunchedEffect(state.messages.size) {
+        if (state.messages.isNotEmpty()) list.animateScrollToItem(state.messages.lastIndex)
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        Row(
+            Modifier.fillMaxWidth().padding(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onMenu) { Icon(Icons.Default.Menu, "منو") }
+            Text("شاین", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            IconButton(onClick = onNewChat) { Icon(Icons.Default.Add, "گفتگوی جدید") }
         }
-        Box(Modifier.weight(1f).fillMaxWidth()){
-            if(state.messages.isEmpty()) Column(Modifier.fillMaxSize(),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
-                Text("شاین",style=MaterialTheme.typography.displaySmall); Spacer(Modifier.height(8.dp)); Text("چه کمکی از دستم برمی‌آید؟")
-            } else LazyColumn(state=list,modifier=Modifier.fillMaxSize().padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(vertical=16.dp)){items(state.messages,key={it.id}){MessageBubble(it)}}
+
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            if (state.messages.isEmpty()) {
+                Column(
+                    Modifier.fillMaxSize(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text("شاین", style = MaterialTheme.typography.displaySmall)
+                    Spacer(Modifier.height(8.dp))
+                    Text("چه کمکی از دستم برمی‌آید؟")
+                }
+            } else {
+                LazyColumn(
+                    state = list,
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(vertical = 16.dp)
+                ) {
+                    items(state.messages, key = { it.id }) { MessageBubble(it) }
+                }
+            }
         }
-        Surface(modifier=Modifier.fillMaxWidth().padding(12.dp),shape=RoundedCornerShape(24.dp),tonalElevation=2.dp){
-            Row(Modifier.padding(4.dp),verticalAlignment=Alignment.Bottom){
-                IconButton(onClick={}){Icon(Icons.Default.AttachFile,"افزودن فایل")}
-                OutlinedTextField(value=draft,onValueChange={draft=it},modifier=Modifier.weight(1f),placeholder={Text("پیام خود را بنویسید...")},maxLines=6,
-                    colors=OutlinedTextFieldDefaults.colors(focusedBorderColor=MaterialTheme.colorScheme.surface,unfocusedBorderColor=MaterialTheme.colorScheme.surface))
-                IconButton(onClick={if(draft.isNotBlank()){onSend(draft);draft=""}}){Icon(if(draft.isBlank())Icons.Default.Mic else Icons.Default.Send,"ارسال")}
+
+        Surface(
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            shape = RoundedCornerShape(24.dp),
+            tonalElevation = 2.dp
+        ) {
+            Row(Modifier.padding(4.dp), verticalAlignment = Alignment.Bottom) {
+                IconButton(onClick = {}) { Icon(Icons.Default.AttachFile, "افزودن فایل") }
+                OutlinedTextField(
+                    value = draft,
+                    onValueChange = { draft = it },
+                    modifier = Modifier.weight(1f),
+                    placeholder = { Text("پیام خود را بنویسید...") },
+                    maxLines = 6,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = MaterialTheme.colorScheme.surface,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.surface
+                    )
+                )
+                IconButton(onClick = {
+                    if (draft.isNotBlank()) {
+                        onSend(draft)
+                        draft = ""
+                    }
+                }) {
+                    Icon(if (draft.isBlank()) Icons.Default.Mic else Icons.Default.Send, "ارسال")
+                }
             }
         }
     }
 }
-@Composable private fun MessageBubble(m:ChatMessage){
-    Row(Modifier.fillMaxWidth(),horizontalArrangement=if(m.fromUser)Arrangement.Start else Arrangement.End){
-        Box(Modifier.widthIn(max=330.dp).clip(RoundedCornerShape(18.dp)).background(if(m.fromUser)MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant).padding(16.dp,11.dp)){Text(m.text)}
+
+@Composable
+private fun MessageBubble(m: ChatMessage) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = if (m.fromUser) Arrangement.Start else Arrangement.End
+    ) {
+        Box(
+            Modifier.widthIn(max = 330.dp)
+                .clip(RoundedCornerShape(18.dp))
+                .background(
+                    if (m.fromUser) MaterialTheme.colorScheme.primaryContainer
+                    else MaterialTheme.colorScheme.surfaceVariant
+                )
+                .padding(16.dp, 11.dp)
+        ) {
+            Text(m.text)
+        }
     }
 }

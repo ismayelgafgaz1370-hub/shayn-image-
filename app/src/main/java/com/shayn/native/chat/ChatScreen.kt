@@ -16,28 +16,18 @@ import androidx.compose.ui.unit.dp
 fun ChatScreen(state: ChatState, onMenu: () -> Unit, onSend: (String) -> Unit, onNewChat: () -> Unit) {
     var draft by remember { mutableStateOf("") }
     val list = rememberLazyListState()
-
     LaunchedEffect(state.messages.size) {
         if (state.messages.isNotEmpty()) list.animateScrollToItem(state.messages.lastIndex)
     }
-
     Column(Modifier.fillMaxSize()) {
-        Row(
-            Modifier.fillMaxWidth().padding(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onMenu) { Icon(Icons.Default.Menu, "منو") }
             Text("شاین", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
             IconButton(onClick = onNewChat) { Icon(Icons.Default.Add, "گفتگوی جدید") }
         }
-
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (state.messages.isEmpty()) {
-                Column(
-                    Modifier.fillMaxSize(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
+                Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                     Text("شاین", style = MaterialTheme.typography.displaySmall)
                     Spacer(Modifier.height(8.dp))
                     Text("چه کمکی از دستم برمی‌آید؟")
@@ -48,19 +38,18 @@ fun ChatScreen(state: ChatState, onMenu: () -> Unit, onSend: (String) -> Unit, o
                     modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     contentPadding = PaddingValues(vertical = 16.dp)
-                ) {
-                    items(state.messages, key = { it.id }) { MessageBubble(it) }
-                }
+                ) { items(state.messages, key = { it.id }) { MessageBubble(it) } }
             }
         }
-
         Surface(
             modifier = Modifier.fillMaxWidth().padding(12.dp),
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(28.dp),
             tonalElevation = 2.dp
         ) {
-            Row(Modifier.padding(4.dp), verticalAlignment = Alignment.Bottom) {
-                IconButton(onClick = {}) { Icon(Icons.Default.AttachFile, "افزودن فایل") }
+            Row(
+                Modifier.fillMaxWidth().padding(start = 6.dp, end = 6.dp, top = 5.dp, bottom = 5.dp),
+                verticalAlignment = Alignment.Bottom
+            ) {
                 OutlinedTextField(
                     value = draft,
                     onValueChange = { draft = it },
@@ -72,6 +61,7 @@ fun ChatScreen(state: ChatState, onMenu: () -> Unit, onSend: (String) -> Unit, o
                         unfocusedBorderColor = MaterialTheme.colorScheme.surface
                     )
                 )
+                IconButton(onClick = {}) { Icon(Icons.Default.AttachFile, "افزودن فایل") }
                 IconButton(onClick = {
                     if (draft.isNotBlank()) {
                         onSend(draft)
@@ -94,13 +84,8 @@ private fun MessageBubble(m: ChatMessage) {
         Box(
             Modifier.widthIn(max = 330.dp)
                 .clip(RoundedCornerShape(18.dp))
-                .background(
-                    if (m.fromUser) MaterialTheme.colorScheme.primaryContainer
-                    else MaterialTheme.colorScheme.surfaceVariant
-                )
+                .background(if (m.fromUser) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant)
                 .padding(16.dp, 11.dp)
-        ) {
-            Text(m.text)
-        }
+        ) { Text(m.text) }
     }
 }

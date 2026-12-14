@@ -1,10 +1,6 @@
 package com.shayn.app.llm
 import android.app.ActivityManager
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
-import android.os.Environment
-import android.provider.Settings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -18,20 +14,7 @@ class LocalModelManager(private val context:Context){
   private val ONE_SEVEN_B=ModelProfile("Qwen3 1.7B","Qwen3-1.7B-Q4_K_M.gguf","https://huggingface.co/tauqir02/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q4_K_M.gguf?download=true",6)
   private val SIX_B=ModelProfile("Qwen3 0.6B","Qwen3-0.6B-Q4_K_M.gguf","https://huggingface.co/tauqir02/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q4_K_M.gguf?download=true",0)
  }
- private val modelDir:File = File(Environment.getExternalStorageDirectory(), "Shayn/Models").apply{mkdirs()}
- private fun openStorageAccessSettings(){
-  val intent=Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:"+context.packageName)).apply{addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)}
-  try{context.startActivity(intent)}catch(_:Exception){
-   val fallback=Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION).apply{addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)}
-   try{context.startActivity(fallback)}catch(_:Exception){}
-  }
- }
- private fun ensureSharedStorageAccess(){
-  if(!Environment.isExternalStorageManager()){
-   openStorageAccessSettings()
-   error("دسترسی ذخیره مدل فعال نیست. صفحه «دسترسی همه فایل‌ها» برای Shayn باز شد؛ گزینه اجازه را فعال کنید و دوباره دانلود را بزنید.")
-  }
- }
+ private val modelDir:File = File(context.filesDir, "Shayn/Models").apply{mkdirs()}
  fun profile():ModelProfile{
   val am=context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
   val info=ActivityManager.MemoryInfo(); am.getMemoryInfo(info)
@@ -40,9 +23,10 @@ class LocalModelManager(private val context:Context){
  }
  val modelFile:File get()=File(modelDir,profile().fileName)
  suspend fun ensureModel(onProgress:(Int)->Unit={}):File=withContext(Dispatchers.IO){
-  ensureSharedStorageAccess()
   val selected=profile()
   if(modelFile.exists()&&modelFile.length()>minimumBytes(selected)){onProgress(100);return@withContext modelFile}
+  val requiredBytes=minimumBytes(selected)+256L*1024L*1024L
+  if(modelDir.usableSpace<requiredBytes) error("فضای خالی کافی برای مدل شاین وجود ندارد. حداقل ${requiredBytes/1_000_000_000L} گیگابایت فضای آزاد لازم است.")
   val part=File(modelDir,selected.fileName+".part")
   var existing=if(part.exists())part.length() else 0L
   val connection=(URL(selected.url).openConnection() as HttpURLConnection).apply{
@@ -66,7 +50,6 @@ class LocalModelManager(private val context:Context){
   }finally{connection.disconnect()}
  }
  fun downloadStatus():String{
-  if(!Environment.isExternalStorageManager()) return "برای دانلود مدل، دسترسی همه فایل‌ها لازم است"
   val p=profile()
   val final=modelFile
   if(final.exists()&&final.length()>minimumBytes(p))return "مدل آماده است ✓"

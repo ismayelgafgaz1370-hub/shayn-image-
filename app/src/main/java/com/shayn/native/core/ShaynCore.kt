@@ -43,7 +43,7 @@ class ShaynCore {
                     ?: fallback(intent, route)
 
             ShaynIntent.KNOWLEDGE_QUERY -> {
-                val embedded = searchEmbeddedScience(text)
+                val embedded = (searchEmbeddedScience(text) + searchEmbeddedCoding(text)).distinctBy { it.title }.take(3)
                 if (embedded.isNotEmpty()) {
                     ShaynCoreResult(
                         embeddedResponse(embedded),
@@ -122,6 +122,39 @@ class ShaynCore {
         f("زبان‌شناسی", "نحو", "نحو ساختار و ترکیب سازه‌های زبانی را بررسی می‌کند. معنا از واژه‌ها و روابط ساختاری جمله نیز شکل می‌گیرد.")
     )
 
+    private val embeddedCoding: List<EmbeddedFact> = listOf(
+        f("برنامه‌نویسی", "متغیر و نوع داده", "متغیر داده را با یک نام نگه می‌دارد. نوع داده دامنه مقادیر و عملیات معتبر را مشخص می‌کند. در طراحی خوب، نوع‌ها تا حد امکان دقیق و محدود انتخاب می‌شوند."),
+        f("برنامه‌نویسی", "تابع", "تابع یک واحد قابل‌استفاده مجدد برای دریافت ورودی، انجام منطق و تولید خروجی است. توابع کوچک با مسئولیت مشخص معمولاً تست و نگهداری آسان‌تری دارند."),
+        f("برنامه‌نویسی", "شی‌گرایی", "در OOP داده و رفتار در کلاس‌ها و اشیا سازمان‌دهی می‌شوند. کپسوله‌سازی، انتزاع، ترکیب و چندریختی از مفاهیم مهم آن هستند."),
+        f("برنامه‌نویسی", "SOLID", "SOLID مجموعه‌ای از اصول طراحی شی‌گراست: مسئولیت واحد، باز-بسته، جایگزینی لیسکوف، تفکیک واسط‌ها و وارونگی وابستگی."),
+        f("برنامه‌نویسی", "الگوهای طراحی", "Factory برای ساخت اشیا، Strategy برای قابل‌تعویض کردن الگوریتم، Observer برای اعلان تغییر و Adapter برای سازگار کردن رابط‌ها نمونه‌هایی از الگوهای طراحی‌اند."),
+        f("برنامه‌نویسی", "ساختمان داده", "Array دسترسی اندیسی سریع دارد؛ Linked List درج و حذف موضعی را ساده می‌کند؛ Hash Map جست‌وجوی میانگین نزدیک به O(1) دارد؛ Heap برای صف اولویت مناسب است؛ Graph برای روابط استفاده می‌شود."),
+        f("برنامه‌نویسی", "پیچیدگی", "O(1) ثابت، O(log n) لگاریتمی، O(n) خطی، O(n log n) رایج در مرتب‌سازی‌های کارآمد و O(n²) معمولاً برای ورودی بزرگ پرهزینه است."),
+        f("برنامه‌نویسی", "بازگشت", "تابع بازگشتی باید حالت پایه داشته باشد و هر فراخوانی مسئله را به حالت کوچک‌تری نزدیک کند؛ در غیر این صورت خطر حلقه یا سرریز پشته وجود دارد."),
+        f("برنامه‌نویسی", "هم‌روندی", "Concurrency مدیریت چند کار در بازه‌های هم‌پوشان است. Race Condition زمانی رخ می‌دهد که نتیجه به ترتیب زمان‌بندی دسترسی‌های همزمان وابسته شود."),
+        f("برنامه‌نویسی", "Coroutine", "Coroutine اجرای غیرهمزمان را بدون اشغال دائمی یک Thread ممکن می‌کند. در Kotlin، suspend و CoroutineScope ابزارهای اصلی مدیریت آن هستند."),
+        f("Kotlin", "Null Safety", "Kotlin با نوع‌های nullable مانند String? و عملگرهایی مثل ?.، ?: و !! بخشی از خطاهای null را در زمان کامپایل کنترل می‌کند."),
+        f("Kotlin", "Compose", "Jetpack Compose رابط کاربری declarative است؛ UI از state مشتق می‌شود و با تغییر state دوباره composition مرتبط اجرا می‌شود."),
+        f("Java", "JVM", "Java روی JVM اجرا می‌شود. bytecode مستقل از سیستم‌عامل تولید می‌شود و JVM مسئول اجرای آن، مدیریت حافظه و JIT است."),
+        f("Python", "مدیریت محیط", "برای پروژه‌های Python بهتر است وابستگی‌ها در محیط جداگانه مدیریت و نسخه‌ها ثبت شوند. تست و lint باید بخشی از چرخه توسعه باشند."),
+        f("JavaScript", "Promise", "Promise نتیجه آینده یک عملیات asynchronous را نمایش می‌دهد و با async/await می‌توان جریان غیرهمزمان را خواناتر نوشت."),
+        f("C++", "RAII", "در C++ الگوی RAII طول عمر منابع را به طول عمر شیء پیوند می‌دهد و برای مدیریت حافظه، قفل و فایل کاربرد دارد."),
+        f("SQL", "داده", "SELECT برای خواندن، INSERT برای افزودن، UPDATE برای تغییر و DELETE برای حذف داده‌اند. Index می‌تواند جست‌وجو را سریع‌تر کند اما هزینه فضا و نوشتن دارد."),
+        f("Git", "نسخه‌سازی", "Commit یک نقطه ثبت‌شده در تاریخچه تغییرات است. Branch مسیر مستقلی از توسعه و Merge ترکیب تاریخچه‌هاست."),
+        f("وب", "HTTP", "HTTP پروتکل درخواست/پاسخ است. GET معمولاً برای دریافت، POST برای ایجاد/ارسال، PUT برای جایگزینی و DELETE برای حذف منابع به کار می‌رود."),
+        f("امنیت", "اعتبارسنجی ورودی", "ورودی کاربر باید در مرز سیستم اعتبارسنجی و پاک‌سازی شود. نباید داده کاربر مستقیماً وارد SQL، shell یا HTML حساس شود."),
+        f("امنیت", "اسرار", "کلید API و رمز عبور نباید در سورس‌کد یا لاگ قرار بگیرند. برای اپ موبایل باید از ذخیره‌سازی امن و حداقل دسترسی استفاده شود."),
+        f("مهندسی نرم‌افزار", "تست", "Unit Test رفتار یک واحد کوچک را بررسی می‌کند؛ Integration Test تعامل اجزا را می‌سنجد؛ UI و End-to-End مسیر کامل کاربر را آزمایش می‌کنند."),
+        f("مهندسی نرم‌افزار", "Debug", "برای رفع باگ ابتدا بازتولید مسئله، سپس مشاهده لاگ و state، محدود کردن دامنه علت، اصلاح کوچک و در پایان اجرای تست رگرسیون انجام می‌شود."),
+        f("مهندسی نرم‌افزار", "Refactoring", "Refactoring ساختار داخلی کد را بدون تغییر عمدی رفتار بیرونی بهبود می‌دهد. تغییرات کوچک و تست‌شده ریسک را کاهش می‌دهند."),
+        f("معماری", "Clean Architecture", "در معماری لایه‌ای، منطق دامنه نباید به UI یا جزئیات زیرساخت وابسته باشد. وابستگی‌ها بهتر است به سمت abstractionهای پایدار حرکت کنند."),
+        f("معماری", "MVVM", "در MVVM، View وضعیت را نمایش می‌دهد، ViewModel state و منطق ارائه را مدیریت می‌کند و Model داده و منطق دامنه را فراهم می‌کند."),
+        f("اندروید", "Lifecycle", "Activity و Composable چرخه‌عمر دارند. state قابل‌بازسازی باید در محل مناسب نگهداری شود تا با recreation یا تغییر configuration از بین نرود."),
+        f("اندروید", "APK", "APK بسته نصب اندروید است و شامل کد کامپایل‌شده، منابع، manifest و وابستگی‌های بسته‌بندی‌شده است. تغییر سورس نیازمند build نسخه جدید است."),
+        f("هوش مصنوعی", "RAG", "در RAG ابتدا اسناد مرتبط بازیابی می‌شوند و سپس مدل بر اساس آن زمینه پاسخ می‌دهد. کیفیت retrieval و chunking روی کیفیت پاسخ اثر مستقیم دارد."),
+        f("هوش مصنوعی", "Prompt Engineering", "دستور خوب هدف، زمینه، محدودیت، قالب خروجی و معیار موفقیت را روشن می‌کند. برای خروجی ماشینی بهتر است قالب دقیق و قابل اعتبارسنجی تعیین شود.")
+    )
+
     private data class EmbeddedFact(val domain: String, val title: String, val text: String)
 
     private fun f(domain: String, title: String, text: String) =
@@ -144,12 +177,27 @@ class ShaynCore {
         text.matches(Regex("^[0-9۰-۹+\\-*/().\\s]+$")) ->
             ShaynIntent.SIMPLE_MATH
         searchEmbeddedScience(text).isNotEmpty() ||
+            searchEmbeddedCoding(text).isNotEmpty() ||
             ShaynKnowledgeBase.search(text, 1).isNotEmpty() ||
             ShaynKnowledgeRouter.route(text) != null ->
             ShaynIntent.KNOWLEDGE_QUERY
         else -> ShaynIntent.UNKNOWN
     }
 
+
+    private fun searchEmbeddedCoding(text: String): List<EmbeddedFact> {
+        val q = normalize(text)
+        val tokens = q.split(" ").filter { it.length >= 2 }
+        return embeddedCoding
+            .map { fact ->
+                val haystack = normalize(fact.domain + " " + fact.title + " " + fact.text)
+                fact to tokens.count { haystack.contains(it) }
+            }
+            .filter { it.second > 0 }
+            .sortedByDescending { it.second }
+            .take(3)
+            .map { it.first }
+    }
 
     private fun searchEmbeddedScience(text: String): List<EmbeddedFact> {
         val q = normalize(text)

@@ -25,10 +25,14 @@ fun ChatScreen(state: ChatState, onMenu: () -> Unit, onSend: (String) -> Unit, o
     val list = rememberLazyListState()
     val visibleMessages = remember(state.messages) { state.messages.filterNot { it.pending } }
 
-    LaunchedEffect(visibleMessages.lastOrNull()?.id) {
-        if (visibleMessages.isNotEmpty()) {
+    val lastUserMessageId = visibleMessages.lastOrNull { it.fromUser }?.id
+
+    LaunchedEffect(lastUserMessageId) {
+        val targetId = lastUserMessageId ?: return@LaunchedEffect
+        val targetIndex = visibleMessages.indexOfFirst { it.id == targetId }
+        if (targetIndex >= 0) {
             kotlinx.coroutines.yield()
-            list.animateScrollToItem(visibleMessages.lastIndex)
+            list.animateScrollToItem(targetIndex)
         }
     }
 

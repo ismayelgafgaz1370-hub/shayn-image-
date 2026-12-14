@@ -38,3 +38,5 @@ Autonomous architecture pass 2: grounded local behavior: 2026-12-14T10:12:00+03:
 Reasoning engine integration: 2026-12-14T10:00:00Z
 
 Knowledge registry integration: 2026-12-14
+
+Knowledge sources integration: 2026-12-14

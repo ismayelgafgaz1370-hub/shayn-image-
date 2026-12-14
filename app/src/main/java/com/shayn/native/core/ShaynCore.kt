@@ -10,6 +10,7 @@ import com.shayn.app.llm.ReasoningRouter
 import com.shayn.app.llm.ShaynMemoryStore
 import com.shayn.app.search.IndependentSearchEngine
 import com.shayn.app.search.SearchIntentDetector
+import com.shayn.app.search.SearchMode
 
 data class ShaynTask(
     val prompt: String,
@@ -36,7 +37,8 @@ class ShaynCore(
     private val searchEngine: IndependentSearchEngine = IndependentSearchEngine(),
     private val searchIntent: SearchIntentDetector = SearchIntentDetector(),
     private val fastRouter = FastResponseRouter(memory),
-    private val toolRouter = ShaynToolRouter(searchIntent)
+    private val toolRouter = ShaynToolRouter(searchIntent),
+    private val executionPolicy = ShaynExecutionPolicy()
 ) {
     suspend fun respond(task: ShaynTask): ShaynCoreResult {
         val prompt = task.prompt.trim()
@@ -62,23 +64,53 @@ class ShaynCore(
         var chartTitle: String? = null
         var chartPoints = emptyList<com.shayn.app.search.SearchChartPoint>()
         var sources = emptyList<Pair<String, String>>()
-        val effectivePrompt = if (searchIntent.needsSearch(prompt)) {
-            val report = searchEngine.search(prompt)
+        val effectivePrompt = if (executionPolicy.needsRetrieval(searchIntent.mode(prompt))) {
+            var report = searchEngine.search(prompt)
+            var toolCalls = 1
+
+            // Bounded second retrieval pass when independent evidence is weak.
+            if (executionPolicy.shouldRetryRetrieval(
+                    mode = searchIntent.mode(prompt),
+                    resultCount = report.results.size,
+                    sourceCount = report.results.map { it.source }.distinct().size,
+                    callsUsed = toolCalls
+                )
+            ) {
+                val retryQuery = when (searchIntent.mode(prompt)) {
+                    SearchMode.NEWS -> "آخرین اخبار " + prompt
+                    SearchMode.LIVE_DATA -> "داده فعلی " + prompt
+                    SearchMode.WEB -> "منبع رسمی " + prompt
+                    SearchMode.NONE -> prompt
+                }
+                val retry = searchEngine.search(retryQuery)
+                toolCalls++
+                val merged = (report.results + retry.results)
+                    .distinctBy { it.url.trim().lowercase() }
+                    .sortedByDescending { it.score }
+                    .take(executionPolicy.maxEvidenceItems)
+                report = report.copy(
+                    results = merged,
+                    sourcesAttempted = (report.sourcesAttempted + retry.sourcesAttempted).distinct(),
+                    sourcesSucceeded = (report.sourcesSucceeded + retry.sourcesSucceeded).distinct(),
+                    latencyMs = report.latencyMs + retry.latencyMs
+                )
+            }
             imageUrls = report.results.mapNotNull { it.imageUrl }.distinct().take(6)
             val chartResult = report.results.firstOrNull { it.chartPoints.size >= 2 }
             chartTitle = chartResult?.title
             chartPoints = chartResult?.chartPoints ?: emptyList()
             sources = report.results.map { it.source to it.url }.distinctBy { it.first + "|" + it.second }.take(8)
-            val evidence = report.results.joinToString("\n") {
+            val evidence = report.results.take(executionPolicy.maxEvidenceItems).joinToString("\n") {
                 "- " + it.title + " | " + it.source + " | " + it.url + "\n  " + it.snippet
             }
-            if (evidence.isBlank()) {
+            val boundedEvidence = evidence.take(executionPolicy.maxEvidenceChars)
+            if (boundedEvidence.isBlank()) {
                 "جستجوی مستقل شاین انجام شد اما منبع قابل استفاده‌ای برنگشت. پاسخ را حدس نزن و این محدودیت را صادقانه بیان کن.\n\nپرسش کاربر: " + prompt
             } else {
                 "از شاین خواسته شده است بر پایه نتایج جستجوی مستقل پاسخ بدهد.\nمنابع بررسی‌شده: " +
                     report.sourcesSucceeded.joinToString(", ") +
                     "\nمنابع با لینک:\n" + sources.joinToString("\n") { "- ${it.first}: ${it.second}" } +
-                    "\n\nنتایج جستجو:\n" + evidence +
+                    "\n\nنتایج جستجو:\n" + boundedEvidence +
                     "\n\nپرسش کاربر:\n" + prompt
             }
         } else {

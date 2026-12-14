@@ -30,7 +30,29 @@ class ShaynSelfEditor(context: Context) {
 
     fun match(input: String): String? {
         val normalized = normalize(input)
-        return rules().firstOrNull { normalized.contains(normalize(it.first)) }?.second
+        val candidates = rules()
+            .map { it.first to it.second }
+            .filter { normalized.contains(normalize(it.first)) }
+            .sortedByDescending { normalize(it.first).length }
+        return candidates.firstOrNull()?.second
+    }
+
+    fun learningSummary(): String {
+        val rs = rules()
+        return "قوانین رفتاری فعال: ${rs.size}؛ هسته یادگیری محلی آماده است."
+    }
+
+    fun clearRule(trigger: String): Boolean {
+        val arr = JSONArray(prefs.getString("rules", "[]") ?: "[]")
+        var changed = false
+        for (i in arr.length() - 1 downTo 0) {
+            if (normalize(arr.optJSONObject(i)?.optString("trigger").orEmpty()) == normalize(trigger)) {
+                arr.remove(i)
+                changed = true
+            }
+        }
+        if (changed) prefs.edit().putString("rules", arr.toString()).apply()
+        return changed
     }
 
     fun applyPlan(plan: JSONObject): SelfChange {

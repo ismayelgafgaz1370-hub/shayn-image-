@@ -100,7 +100,8 @@ class ShaynCore(
                     mode = searchIntent.mode(prompt),
                     resultCount = report.results.size,
                     sourceCount = report.results.map { it.source }.distinct().size,
-                    callsUsed = toolCalls
+                    callsUsed = toolCalls,
+                    answerability = report.answerability
                 )
             ) {
                 val retryQuery = when (searchIntent.mode(prompt)) {
@@ -119,7 +120,10 @@ class ShaynCore(
                     results = merged,
                     sourcesAttempted = (report.sourcesAttempted + retry.sourcesAttempted).distinct(),
                     sourcesSucceeded = (report.sourcesSucceeded + retry.sourcesSucceeded).distinct(),
-                    latencyMs = report.latencyMs + retry.latencyMs
+                    latencyMs = report.latencyMs + retry.latencyMs,
+                    diagnostics = report.diagnostics + retry.diagnostics,
+                    answerability = maxOf(report.answerability, retry.answerability),
+                    conflicts = (report.conflicts + retry.conflicts).distinct()
                 )
             }
 
@@ -145,6 +149,8 @@ class ShaynCore(
                     report.sourcesSucceeded.joinToString(", ") +
                     "\nمنابع با لینک:\n" +
                     sources.joinToString("\n") { "- ${it.first}: ${it.second}" } +
+                    "\n\nکیفیت شواهد: " + (report.answerability * 100).toInt() + "٪" +
+                    if (report.conflicts.isNotEmpty()) "\nهشدار تعارض: " + report.conflicts.joinToString(" | ") else "" +
                     "\n\nنتایج جستجو:\n$boundedEvidence\n\nپرسش کاربر:\n$prompt"
             }
         } else {

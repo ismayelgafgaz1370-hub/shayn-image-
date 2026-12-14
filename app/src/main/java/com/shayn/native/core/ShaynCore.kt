@@ -58,6 +58,13 @@ class ShaynCore(
         val selected = context.select(task.history, prompt)
         val plan = reasoning.plan(prompt)
         val knowledgeDomains = ShaynKnowledgeRegistry.compact()
+        val scientificDomains = ScientificKnowledgeDomains.promptSection()
+        val scientificGuides = listOf(
+            ScientificReasoningKnowledge.methodGuide(),
+            ConstraintKnowledge.guide(),
+            MathematicsKnowledge.guide(),
+            QuantumKnowledge.guide()
+        ).joinToString("\n\n")
 
         val enrichedHistory = selected.map { it.fromUser to it.text }
 
@@ -65,7 +72,18 @@ class ShaynCore(
         var chartTitle: String? = null
         var chartPoints = emptyList<com.shayn.app.search.SearchChartPoint>()
         var sources = emptyList<Pair<String, String>>()
-        val knowledgeContext = "حوزه‌های دانش در دسترس شاین:\n" + knowledgeDomains + "\nمنابع دانش و پژوهش:\n" + ShaynKnowledgeSources.forPrompt()
+        val knowledgeContext = buildString {
+            appendLine("حوزه‌های دانش عمومی در دسترس شاین:")
+            appendLine(knowledgeDomains)
+            appendLine()
+            appendLine(scientificDomains)
+            appendLine()
+            appendLine("راهنمای محلی استدلال، قیود، ریاضیات و کوانتوم:")
+            appendLine(scientificGuides)
+            appendLine()
+            appendLine("منابع دانش و پژوهش:")
+            append(ShaynKnowledgeSources.forPrompt())
+        }
         val effectivePrompt = if (executionPolicy.needsRetrieval(searchIntent.mode(prompt))) {
             var report = searchEngine.search(prompt)
             var toolCalls = 1
@@ -109,7 +127,10 @@ class ShaynCore(
             if (boundedEvidence.isBlank()) {
                 "جستجوی مستقل شاین انجام شد اما منبع قابل استفاده‌ای برنگشت. پاسخ را حدس نزن و این محدودیت را صادقانه بیان کن.\n\nپرسش کاربر: " + prompt
             } else {
-                "روش استدلال انتخاب‌شده: ${plan.method.name}\nدستور استدلال: ${plan.instruction}\n" +\n                    "از شاین خواسته شده است بر پایه نتایج جستجوی مستقل پاسخ بدهد.\nمنابع بررسی‌شده: " +
+                "روش استدلال انتخاب‌شده: ${plan.method.name}\n" +
+                    "دستور استدلال: ${plan.instruction}\n" +
+                    "دانش تخصصی محلی مرتبط با مسئله:\n" + scientificDomains + "\n\n" +
+                    "از شاین خواسته شده است بر پایه نتایج جستجوی مستقل پاسخ بدهد.\nمنابع بررسی‌شده: " +
                     report.sourcesSucceeded.joinToString(", ") +
                     "\nمنابع با لینک:\n" + sources.joinToString("\n") { "- ${it.first}: ${it.second}" } +
                     "\n\nنتایج جستجو:\n" + boundedEvidence +

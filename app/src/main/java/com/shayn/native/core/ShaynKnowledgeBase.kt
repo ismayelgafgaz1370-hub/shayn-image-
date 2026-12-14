@@ -22,7 +22,7 @@ data class ShaynKnowledgeEntry(
 object ShaynKnowledgeBase {
     const val version = "2026.1"
 
-    val entries: List<ShaynKnowledgeEntry> = listOf(
+    val seedEntries: List<ShaynKnowledgeEntry> = listOf(
         ShaynKnowledgeEntry("math.algebra","علوم پایه","ریاضیات و آمار","جبر",
             listOf("معادله","عبارت جبری"),
             "جبر شاخه‌ای از ریاضیات است که کمیت‌ها و روابط را با نمادها و متغیرها نمایش می‌دهد.",
@@ -189,6 +189,8 @@ object ShaynKnowledgeBase {
             listOf("تأخیر شبکه، خرابی جزئی و همزمانی از چالش‌های بنیادی این سامانه‌ها هستند."),
             listOf("cs.network","cs.cloud"))
     )
+
+    val entries: List<ShaynKnowledgeEntry> = seedEntries + ShaynKnowledgeVolume.entries
 
     private val normalizedEntries = entries.associateBy { it.id }
 

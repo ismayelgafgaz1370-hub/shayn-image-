@@ -45,12 +45,33 @@ fun ChatScreen(state: ChatState, onMenu: () -> Unit, onSend: (String) -> Unit, o
         }
         state.status?.let { status ->
             val downloading = status.contains("در حال دانلود")
-            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
-                Text(status, style = MaterialTheme.typography.labelMedium)
-                if (downloading) {
-                    val percent = Regex("""(\d+)%""").find(status)?.groupValues?.getOrNull(1)?.toFloatOrNull()?.div(100f) ?: 0f
-                    Spacer(Modifier.height(4.dp))
-                    LinearProgressIndicator(progress = { percent }, modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(8.dp)))
+            val percent = Regex("""(\d+)%""").find(status)?.groupValues?.getOrNull(1)?.toFloatOrNull()?.div(100f)
+            Surface(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                shape = RoundedCornerShape(14.dp),
+                tonalElevation = 1.dp
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (downloading) {
+                        Icon(Icons.Default.Download, contentDescription = "دانلود مدل", modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
+                    } else if (status.contains("آماده‌سازی")) {
+                        Icon(Icons.Default.Memory, contentDescription = "آماده‌سازی مدل", modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text(status, style = MaterialTheme.typography.labelMedium)
+                        if (downloading) {
+                            Spacer(Modifier.height(5.dp))
+                            LinearProgressIndicator(
+                                progress = { percent ?: 0f },
+                                modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(8.dp))
+                            )
+                        }
+                    }
                 }
             }
         }

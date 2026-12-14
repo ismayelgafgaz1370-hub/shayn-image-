@@ -47,6 +47,13 @@ fun ChatScreen(state: ChatState, onMenu: () -> Unit, onSend: (String) -> Unit, o
                 ) { items(state.messages, key = { it.id }) { MessageBubble(it) } }
             }
         }
+        state.status?.let { status ->
+            Text(
+                text = status,
+                style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 4.dp)
+            )
+        }
         Surface(
             modifier = Modifier.fillMaxWidth().padding(12.dp),
             shape = RoundedCornerShape(28.dp),

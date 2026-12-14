@@ -20,7 +20,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun ChatScreen(state: ChatState, onMenu: () -> Unit, onSend: (String) -> Unit, onNewChat: () -> Unit) {
+fun ChatScreen(state: ChatState, onMenu: () -> Unit, onSend: (String) -> Unit, onNewChat: () -> Unit, onAttach: () -> Unit, onMic: () -> Unit) {
     var draft by remember { mutableStateOf("") }
     val list = rememberLazyListState()
     val visibleMessages = remember(state.messages) { state.messages.filterNot { it.pending } }
@@ -109,7 +109,7 @@ fun ChatScreen(state: ChatState, onMenu: () -> Unit, onSend: (String) -> Unit, o
                     Modifier.fillMaxWidth().heightIn(min = 54.dp).padding(horizontal = 5.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.Bottom
                 ) {
-                    IconButton(onClick = {}, modifier = Modifier.size(44.dp)) {
+                    IconButton(onClick = onAttach, modifier = Modifier.size(44.dp)) {
                         Icon(Icons.Default.AttachFile, "افزودن فایل")
                     }
                     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
@@ -128,7 +128,7 @@ fun ChatScreen(state: ChatState, onMenu: () -> Unit, onSend: (String) -> Unit, o
                         )
                     }
                     FilledIconButton(
-                        onClick = { if (draft.isNotBlank()) { onSend(draft); draft = "" } },
+                        onClick = { if (draft.isNotBlank()) { onSend(draft); draft = "" } else { onMic() } },
                         modifier = Modifier.size(44.dp),
                         shape = CircleShape
                     ) {

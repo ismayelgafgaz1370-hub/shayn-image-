@@ -19,7 +19,8 @@ data class ShaynTask(
 data class ShaynCoreResult(
     val text: String,
     val backendId: String,
-    val latencyMs: Long
+    val latencyMs: Long,
+    val imageUrls: List<String> = emptyList()
 )
 
 class ShaynCore(
@@ -42,8 +43,10 @@ class ShaynCore(
 
         val enrichedHistory = selected.map { it.fromUser to it.text }
 
+        var imageUrls = emptyList<String>()
         val effectivePrompt = if (searchIntent.needsSearch(prompt)) {
             val report = searchEngine.search(prompt)
+            imageUrls = report.results.mapNotNull { it.imageUrl }.distinct().take(6)
             val evidence = report.results.joinToString("\n") {
                 "- " + it.title + " | " + it.source + " | " + it.url + "\n  " + it.snippet
             }
@@ -73,7 +76,8 @@ class ShaynCore(
         return ShaynCoreResult(
             text = verified,
             backendId = result.backendId,
-            latencyMs = result.latencyMs
+            latencyMs = result.latencyMs,
+            imageUrls = imageUrls
         )
     }
 }

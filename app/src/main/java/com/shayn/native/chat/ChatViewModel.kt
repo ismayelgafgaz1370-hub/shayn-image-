@@ -1,20 +1,39 @@
 package com.shayn.app.chat
+
 import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.shayn.app.llm.ShaynLocalBrain
+import com.shayn.app.compute.AIsHomeBackend
 import com.shayn.app.compute.ComputeRequest
 import com.shayn.app.compute.ShaynComputeGateway
 import kotlinx.coroutines.*
+
 class ChatViewModel(context:Context) {
     var state by mutableStateOf(ChatState()); private set
     var chats by mutableStateOf(listOf(ChatSummary("1","گفتگوی جدید"))); private set
     var selectedChatId by mutableStateOf("1"); private set
     private var nextId=1L
     private val scope=CoroutineScope(SupervisorJob()+Dispatchers.Main.immediate)
-    private val brain=ShaynLocalBrain(context.applicationContext)
-    private val computeGateway=ShaynComputeGateway(brain)
+    private val appContext=context.applicationContext
+    private val brain=ShaynLocalBrain(appContext)
+
+    private val aisHomeKey: String?
+        get() = appContext.getSharedPreferences("shayn_compute", Context.MODE_PRIVATE)
+            .getString("aisathome_api_key", null)
+
+    private val computeGateway = ShaynComputeGateway(
+        localBrain = brain,
+        externalBackends = listOf(
+            AIsHomeBackend(
+                endpoint = "https://api.aisathome.org/v1",
+                model = "deep",
+                apiKey = aisHomeKey
+            )
+        )
+    )
+
     fun send(text:String){
         val t=text.trim(); if(t.isEmpty()||state.busy)return
         val user=ChatMessage(nextId++,t,true)

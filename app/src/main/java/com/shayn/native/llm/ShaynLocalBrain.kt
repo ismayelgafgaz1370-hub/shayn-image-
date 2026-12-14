@@ -9,6 +9,10 @@ import kotlinx.coroutines.withContext
 
 class ShaynLocalBrain(context: Context) {
     private val manager = LocalModelManager(context)
+    private val contextSelector = ConversationContext()
+    private val reasoningRouter = ReasoningRouter()
+    private val verifier = ResponseVerifier()
+    private val memory = ShaynMemoryStore(context.applicationContext)
     private var loaded: LlamaModel? = null
     private var loadedPath: String? = null
 
@@ -38,20 +42,24 @@ class ShaynLocalBrain(context: Context) {
     suspend fun answer(userText: String, history: List<Pair<Boolean, String>>): String =
         withContext(Dispatchers.Default) {
             val text = userText.trim()
-            val complex = Regex(
-                "(کد|برنامه|الگوریتم|ریاضی|فیزیک|کوانتوم|اثبات|تحلیل|مقایسه|چرا|چطور|معماری|اشکال|خطا|debug|code|math|quantum|reason|analy[sz]e|منطقی|استدلال|حل)",
-                RegexOption.IGNORE_CASE
-            ).containsMatchIn(text)
+            memory.rememberFrom(text)
+            val plan = reasoningRouter.plan(text)
+            val selected = contextSelector.select(history, text)
 
             val transcript = buildString {
-                append(if (complex) "/think\n" else "/no_think\n")
-                append("گفتگوی اخیر:\n")
-                history.takeLast(24).forEach { (fromUser, message) ->
-                    append(if (fromUser) "کاربر: " else "شاین: ")
-                    append(message.trim())
+                append(if (plan.thinking) "/think\n" else "/no_think\n")
+                append("زمینه مرتبط گفتگو:\n")
+                selected.forEach { message ->
+                    append(if (message.fromUser) "کاربر: " else "شاین: ")
+                    append(message.text)
                     append("\n")
                 }
-                append("\nپیام جدید کاربر:\n")
+                val memoryContext = memory.context()
+                if (memoryContext.isNotBlank()) {
+                    append("\nحافظه پایدار شاین:\n")
+                    append(memoryContext)
+                }
+                append("\n\nپیام جدید کاربر:\n")
                 append(text)
                 append("\n\nشاین:")
             }
@@ -65,11 +73,13 @@ class ShaynLocalBrain(context: Context) {
 - پاسخ دقیق، مرتبط و متناسب با سؤال باشد.
 
 حافظه و زمینه:
-- تمام پیام‌های اخیر را به‌عنوان زمینه واقعی همین گفتگو در نظر بگیر.
+- زمینه‌ای را که از مکالمه انتخاب شده به‌عنوان زمینه واقعی همین گفتگو در نظر بگیر.
+- پیام‌های مرتبط و اخیر را مهم‌تر از پیام‌های قدیمی و نامرتبط بدان.
 - ضمیرها، اشاره‌ها و پیام‌های کوتاه را از زمینه قبلی تفسیر کن.
 - «باشه»، «آره»، «ادامه بده»، «چک کن»، «درستش کن»، «پس چی؟» و «چرا؟» را ادامه منطقی مکالمه بدان.
 - موضوع فعال را از آخرین زمینه تشخیص بده.
-- اطلاعاتی که همین گفتگو در اختیار تو گذاشته شده را دوباره از کاربر نخواه.
+- اطلاعاتی که همین گفتگو یا حافظه پایدار در اختیار تو گذاشته شده را دوباره از کاربر نخواه.
+- اگر حافظه پایدار نام کاربر یا یک یادداشت مرتبط دارد، طبیعی و فقط در صورت ارتباط از آن استفاده کن.
 
 سبک:
 - مستقیم و طبیعی شروع کن.
@@ -78,6 +88,7 @@ class ShaynLocalBrain(context: Context) {
 - از کلیشه‌هایی مثل «به عنوان یک هوش مصنوعی» و مقدمه‌های بی‌فایده استفاده نکن.
 - بی‌دلیل سؤال برگشتی نپرس.
 - اگر ابهام کوچک است، بهترین برداشت منطقی را انجام بده.
+- در درخواست‌های چندمرحله‌ای، ابتدا هدف اصلی و ترتیب کارها را در ذهن مرتب کن و سپس پاسخ را منسجم بده.
 - اگر ابهام واقعاً مانع پاسخ درست است، فقط یک سؤال دقیق بپرس.
 - اگر کاربر اشتباه می‌کند، محترمانه اصلاحش کن.
 - پاسخ‌های پشت‌سرهم را تکراری نکن.
@@ -102,13 +113,9 @@ class ShaynLocalBrain(context: Context) {
                 model(),
                 prompt = transcript,
                 systemPrompt = system,
-                maxTokens = if (complex) 1792 else 1280
+                maxTokens = plan.maxTokens
             )
 
-            result.text
-                .replace(Regex("""<think>[\s\S]*?</think>"""), "")
-                .replace(Regex("""(?m)^\s*(assistant|شاین)\s*:\s*"""), "")
-                .trim()
-                .ifBlank { "نتوانستم پاسخ قابل اعتمادی تولید کنم." }
+            verifier.verify(text, result.text)
         }
 }

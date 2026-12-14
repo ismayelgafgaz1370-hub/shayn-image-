@@ -25,3 +25,5 @@ Major global news sources: 2026-12-14T07:20:00Z
 Quality and speed optimization pass: 2026-12-14T07:30:00Z
 
 Regex compile hardening: 2026-12-14T07:34:00Z
+
+Architecture overhaul: router + web-first live-data/news routing: 2026-12-14T07:40:00Z

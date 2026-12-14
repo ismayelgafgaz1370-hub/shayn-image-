@@ -1,17 +1,19 @@
 package com.shayn.app.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.shayn.app.chat.ChatSummary
+import kotlinx.coroutines.delay
 
 data class DrawerAction(val id: String, val title: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
 
@@ -24,6 +26,16 @@ fun ChatDrawer(
     onAction: (String) -> Unit,
     onClose: () -> Unit
 ) {
+    var shaynTapCount by remember { mutableIntStateOf(0) }
+    var showDesignerCredit by remember { mutableStateOf(false) }
+
+    LaunchedEffect(showDesignerCredit) {
+        if (showDesignerCredit) {
+            delay(5000)
+            showDesignerCredit = false
+        }
+    }
+
     val actions = listOf(
         DrawerAction("search", "جستجو", Icons.Outlined.Search),
         DrawerAction("projects", "پروژه‌ها", Icons.Outlined.Folder),
@@ -51,7 +63,23 @@ fun ChatDrawer(
                 IconButton(onClick = onClose, modifier = Modifier.size(40.dp)) {
                     Icon(Icons.Outlined.Close, "بستن", modifier = Modifier.size(22.dp))
                 }
-                Text("شاین", style = MaterialTheme.typography.titleLarge)
+                Text(
+                    text = if (showDesignerCredit) {
+                        "برنامه نویس و طراح: اسماعیل حسین زاده"
+                    } else {
+                        "شاین"
+                    },
+                    style = MaterialTheme.typography.titleLarge,
+                    textAlign = TextAlign.Right,
+                    modifier = Modifier.clickable {
+                        if (showDesignerCredit) return@clickable
+                        shaynTapCount++
+                        if (shaynTapCount >= 15) {
+                            shaynTapCount = 0
+                            showDesignerCredit = true
+                        }
+                    }
+                )
             }
 
             Spacer(Modifier.height(8.dp))

@@ -107,14 +107,14 @@ class ShaynCore(
             if (boundedEvidence.isBlank()) {
                 "جستجوی مستقل شاین انجام شد اما منبع قابل استفاده‌ای برنگشت. پاسخ را حدس نزن و این محدودیت را صادقانه بیان کن.\n\nپرسش کاربر: " + prompt
             } else {
-                "از شاین خواسته شده است بر پایه نتایج جستجوی مستقل پاسخ بدهد.\nمنابع بررسی‌شده: " +
+                "روش استدلال انتخاب‌شده: ${plan.method.name}\nدستور استدلال: ${plan.instruction}\n" +\n                    "از شاین خواسته شده است بر پایه نتایج جستجوی مستقل پاسخ بدهد.\nمنابع بررسی‌شده: " +
                     report.sourcesSucceeded.joinToString(", ") +
                     "\nمنابع با لینک:\n" + sources.joinToString("\n") { "- ${it.first}: ${it.second}" } +
                     "\n\nنتایج جستجو:\n" + boundedEvidence +
                     "\n\nپرسش کاربر:\n" + prompt
             }
         } else {
-            prompt
+            "روش استدلال انتخاب‌شده: ${plan.method.name}\nدستور استدلال: ${plan.instruction}\n\nپرسش کاربر:\n$prompt"
         }
 
         val result: ComputeResult = gateway.complete(

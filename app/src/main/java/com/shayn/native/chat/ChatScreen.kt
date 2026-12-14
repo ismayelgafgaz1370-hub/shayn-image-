@@ -99,7 +99,7 @@ fun ChatScreen(state: ChatState, onMenu: () -> Unit, onSend: (String) -> Unit, o
                 shadowElevation = 2.dp
             ) {
                 Row(
-                    Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 5.dp, vertical = 2.dp),
+                    Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 5.dp, vertical = 3.dp),
                     verticalAlignment = Alignment.Bottom
                 ) {
                     FilledIconButton(
@@ -113,11 +113,11 @@ fun ChatScreen(state: ChatState, onMenu: () -> Unit, onSend: (String) -> Unit, o
                         BasicTextField(
                             value = draft,
                             onValueChange = { draft = it },
-                            modifier = Modifier.weight(1f).padding(horizontal = 8.dp, vertical = 2.dp),
+                            modifier = Modifier.weight(1f).padding(horizontal = 8.dp, vertical = 4.dp),
                             textStyle = LocalTextStyle.current.copy(color = MaterialTheme.colorScheme.onSurface),
                             maxLines = 6,
                             decorationBox = { innerTextField ->
-                                Box(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp)) {
+                                Box(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp)) {
                                     if (draft.isBlank()) Text("پیام خود را بنویسید...", color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     innerTextField()
                                 }

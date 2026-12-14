@@ -454,9 +454,9 @@ class IndependentSearchEngine {
             async(Dispatchers.IO) {
         if (!result.imageUrl.isNullOrBlank()) result else runCatching {
             val html = getText(result.url)
-            val image = Regex("<meta[^>]+(?:property|name)=[\\"'](?:og:image|twitter:image)[\\"'][^>]+content=[\\"']([^\\"']+)[\\"']", RegexOption.IGNORE_CASE)
+            val image = Regex("""<meta[^>]+(?:property|name)=["\'](?:og:image|twitter:image)["\'][^>]+content=["\']([^"\']+)["\']""", RegexOption.IGNORE_CASE)
                 .find(html)?.groupValues?.getOrNull(1)?.trim()
-                ?: Regex("<meta[^>]+content=[\\"']([^\\"']+)[\\"'][^>]+(?:property|name)=[\\"'](?:og:image|twitter:image)[\\"']", RegexOption.IGNORE_CASE)
+                ?: Regex("""<meta[^>]+content=["\']([^"\']+)["\'][^>]+(?:property|name)=["\'](?:og:image|twitter:image)["\']""", RegexOption.IGNORE_CASE)
                     .find(html)?.groupValues?.getOrNull(1)?.trim()
             result.copy(imageUrl = image)
             }.getOrElse { result }
@@ -516,7 +516,7 @@ class IndependentSearchEngine {
     }
 
     private fun xmlAttr(xml: String, tag: String, attr: String): String {
-        val pattern = Regex("<" + Regex.escape(tag) + "\\b[^>]*\\b" + Regex.escape(attr) + "=[\\"']([^\\"']+)[\\"'][^>]*>", RegexOption.IGNORE_CASE)
+        val pattern = Regex("""<${Regex.escape(tag)}\b[^>]*\b${Regex.escape(attr)}=["\']([^"\']+)["\'][^>]*>""", RegexOption.IGNORE_CASE)
         return pattern.find(xml)?.groupValues?.getOrNull(1)?.trim().orEmpty()
     }
 

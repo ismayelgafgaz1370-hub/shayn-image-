@@ -171,7 +171,7 @@ class IndependentSearchEngine {
                 query.contains("اتریوم") -> "ethereum"
                 query.contains("سولانا") -> "solana"
                 query.contains("تتر") -> "tether"
-                else -> return emptyList()
+                else -> return cryptoOverview()
             }
         val id = when (symbol) {
             "btc", "bitcoin" -> "bitcoin"
@@ -187,6 +187,31 @@ class IndependentSearchEngine {
         val chart = runCatching { cryptoChart(id) }.getOrElse { emptyList() }
         val text = "قیمت فعلی " + id + ": USD=" + usd + "، IRR=" + irr + "، تغییر ۲۴ساعته=" + change + "%"
         return listOf(RawResult("قیمت " + id, "https://www.coingecko.com/en/coins/" + id, text, "CoinGecko", null, System.currentTimeMillis(), chart))
+    }
+
+    private fun cryptoOverview(): List<RawResult> {
+        val ids = "bitcoin,ethereum,tether,bnb,ripple,solana,dogecoin"
+        val json = get("https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=" + ids + "&order=market_cap_desc&per_page=7&page=1&sparkline=false&price_change_percentage=24h")
+        return buildList {
+            for (i in 0 until json.length()) {
+                val coin = json.optJSONObject(i) ?: continue
+                val id = coin.optString("id")
+                val name = coin.optString("name")
+                val symbol = coin.optString("symbol").uppercase(Locale.ROOT)
+                val price = coin.optDouble("current_price", Double.NaN)
+                val change = coin.optDouble("price_change_percentage_24h", Double.NaN)
+                if (id.isBlank() || name.isBlank() || !price.isFinite()) continue
+                val chart = if (id == "bitcoin") runCatching { cryptoChart(id) }.getOrElse { emptyList() } else emptyList()
+                add(RawResult(
+                    title = "$name ($symbol)",
+                    url = "https://www.coingecko.com/en/coins/$id",
+                    snippet = "قیمت فعلی $name: USD=$price، تغییر ۲۴ساعته=$change%",
+                    source = "CoinGecko",
+                    publishedAt = System.currentTimeMillis(),
+                    chartPoints = chart
+                ))
+            }
+        }
     }
 
     private fun cryptoChart(id: String): List<SearchChartPoint> {

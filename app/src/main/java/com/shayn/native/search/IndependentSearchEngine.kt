@@ -57,6 +57,7 @@ class IndependentSearchEngine {
         category(clean)?.let { cat -> jobs += "News:" + cat to suspend { googleNews(cat + " " + clean) } }
         iranianSites.forEach { (name, domain) -> jobs += name to suspend { googleNews("site:" + domain + " " + clean) } }
         mediaSites.forEach { (name, domain) -> jobs += name to suspend { googleNews("site:" + domain + " " + clean) } }
+        referenceSites.forEach { (name, domain) -> jobs += name to suspend { googleNews("site:" + domain + " " + clean) } }
         rssSources.forEach { (name, feed) -> jobs += name to suspend { rssFeed(feed, name) } }
         if (looksLikeCrypto(clean)) {
             jobs += "CoinGecko" to suspend { crypto(clean) }
@@ -286,6 +287,7 @@ class IndependentSearchEngine {
             result.source == "Open-Meteo" || result.source == "CoinGecko" -> 0.30
             result.source in iranianSites.map { it.first } -> 0.16
             result.source in mediaSites.map { it.first } -> 0.12
+            result.source in referenceSites.map { it.first } -> 0.18
             else -> 0.10
         }
         return SearchResult(
@@ -436,6 +438,17 @@ class IndependentSearchEngine {
             "Aparat" to "aparat.com",
             "YouTube" to "youtube.com",
             "Instagram" to "instagram.com"
+        )
+
+        private val referenceSites = listOf(
+            "White House" to "whitehouse.gov",
+            "White House Historical Association" to "whitehousehistory.org",
+            "Miller Center" to "millercenter.org",
+            "Real Madrid" to "realmadrid.com",
+            "UEFA" to "uefa.com",
+            "FIFA" to "fifa.com",
+            "Biography.com" to "biography.com",
+            "Nobel Prize" to "nobelprize.org"
         )
     }
 }

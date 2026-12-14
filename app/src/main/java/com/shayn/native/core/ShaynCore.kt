@@ -4,6 +4,7 @@ import com.shayn.app.compute.ComputeRequest
 import com.shayn.app.compute.ComputeResult
 import com.shayn.app.compute.ShaynComputeGateway
 import com.shayn.app.llm.ConversationContext
+import com.shayn.app.core.FastResponseRouter
 import com.shayn.app.llm.ResponseVerifier
 import com.shayn.app.llm.ReasoningRouter
 import com.shayn.app.llm.ShaynMemoryStore
@@ -34,12 +35,21 @@ class ShaynCore(
     private val verifier: ResponseVerifier = ResponseVerifier(),
     private val searchEngine: IndependentSearchEngine = IndependentSearchEngine(),
     private val searchIntent: SearchIntentDetector = SearchIntentDetector()
+    private val fastRouter = FastResponseRouter(memory)
 ) {
     suspend fun respond(task: ShaynTask): ShaynCoreResult {
         val prompt = task.prompt.trim()
         require(prompt.isNotEmpty()) { "پیام خالی است." }
 
         memory.rememberFrom(prompt)
+
+        fastRouter.resolve(prompt)?.let { fast ->
+            return ShaynCoreResult(
+                text = fast.text,
+                backendId = "fast:${fast.kind}",
+                latencyMs = 0L
+            )
+        }
 
         val selected = context.select(task.history, prompt)
         val plan = reasoning.plan(prompt)

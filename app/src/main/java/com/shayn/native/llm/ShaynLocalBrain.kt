@@ -16,6 +16,8 @@ class ShaynLocalBrain(context: Context) {
     var progress: Int = 0
         private set
 
+    fun modelStatus(): String = manager.downloadStatus()
+
     private suspend fun model(): LlamaModel {
         val file = manager.ensureModel { progress = it }
         loaded?.let {

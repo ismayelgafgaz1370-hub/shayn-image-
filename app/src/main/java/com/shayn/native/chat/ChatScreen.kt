@@ -87,8 +87,12 @@ fun ChatScreen(state: ChatState, onMenu: () -> Unit, onSend: (String) -> Unit, o
                     Modifier.fillMaxWidth().heightIn(min = 58.dp).padding(horizontal = 5.dp, vertical = 5.dp),
                     verticalAlignment = Alignment.Bottom
                 ) {
-                    IconButton(onClick = {}, modifier = Modifier.size(44.dp)) {
-                        Icon(Icons.Default.AttachFile, "افزودن فایل")
+                    FilledIconButton(
+                        onClick = { if (draft.isNotBlank()) { onSend(draft); draft = "" } },
+                        modifier = Modifier.size(44.dp),
+                        shape = CircleShape
+                    ) {
+                        Icon(if (draft.isBlank()) Icons.Default.Mic else Icons.Default.Send, "ارسال")
                     }
                     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                         BasicTextField(
@@ -105,12 +109,8 @@ fun ChatScreen(state: ChatState, onMenu: () -> Unit, onSend: (String) -> Unit, o
                             }
                         )
                     }
-                    FilledIconButton(
-                        onClick = { if (draft.isNotBlank()) { onSend(draft); draft = "" } },
-                        modifier = Modifier.size(44.dp),
-                        shape = CircleShape
-                    ) {
-                        Icon(if (draft.isBlank()) Icons.Default.Mic else Icons.Default.Send, "ارسال")
+                    IconButton(onClick = {}, modifier = Modifier.size(44.dp)) {
+                        Icon(Icons.Default.AttachFile, "افزودن فایل")
                     }
                 }
             }

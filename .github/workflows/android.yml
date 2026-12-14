@@ -17,6 +17,15 @@ jobs:
           gradle-version: "8.10.2"
       - name: Build debug APK
         run: gradle --no-daemon :app:assembleDebug --stacktrace
+      - name: Run Android smoke test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: default
+          arch: x86_64
+          profile: pixel_2
+          script: gradle --no-daemon :app:connectedDebugAndroidTest --stacktrace
+
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:

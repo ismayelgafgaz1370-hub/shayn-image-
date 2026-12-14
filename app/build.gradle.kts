@@ -4,10 +4,10 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 android {
-    namespace = "com.shayn.native"
+    namespace = "com.shayn.app"
     compileSdk = 35
     defaultConfig {
-        applicationId = "com.shayn.native"
+        applicationId = "com.shayn.app"
         minSdk = 24
         targetSdk = 35
         versionCode = 1

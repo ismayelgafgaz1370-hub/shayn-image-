@@ -149,7 +149,7 @@ class IndependentSearchEngine {
     private fun googleNews(query: String): List<RawResult> {
         val encoded = URLEncoder.encode(query, "UTF-8")
         val xml = getText("https://news.google.com/rss/search?q=$encoded&hl=fa&gl=IR&ceid=IR:fa")
-        val items = Regex("<item>([\\s\\S]*?)</item>", Pattern.MULTILINE).findAll(xml).take(8)
+        val items = Regex("<item>([\\\s\\\S]*?)</item>", Pattern.MULTILINE).findAll(xml).take(8)
         return items.mapNotNull { match ->
             val block = match.groupValues[1]
             val title = xmlTag(block, "title")
@@ -165,7 +165,7 @@ class IndependentSearchEngine {
     }
 
     private fun crypto(query: String): List<RawResult> {
-        val symbol = Regex("\\b(bitcoin|btc|ethereum|eth|solana|sol|tether|usdt)\\b", RegexOption.IGNORE_CASE)
+        val symbol = Regex("\\\b(bitcoin|btc|ethereum|eth|solana|sol|tether|usdt)\\\b", RegexOption.IGNORE_CASE)
             .find(query)?.value?.lowercase() ?: when {
                 query.contains("بیت کوین") -> "bitcoin"
                 query.contains("اتریوم") -> "ethereum"
@@ -229,7 +229,7 @@ class IndependentSearchEngine {
     }
 
     private fun cryptoPaprika(query: String): List<RawResult> {
-        val symbol = Regex("\\b(bitcoin|btc|ethereum|eth|solana|sol)\\b", RegexOption.IGNORE_CASE)
+        val symbol = Regex("\\\b(bitcoin|btc|ethereum|eth|solana|sol)\\\b", RegexOption.IGNORE_CASE)
             .find(query)?.value?.lowercase() ?: when {
                 query.contains("بیت کوین") -> "bitcoin"
                 query.contains("اتریوم") -> "ethereum"
@@ -266,9 +266,9 @@ class IndependentSearchEngine {
 
     private fun extractCity(query: String): String? {
         val normalized = query.replace("؟", " ").trim()
-        val match = Regex("(?:هوا(?:ی|یِ)?|آب.?و.?هوا)\\s+(?:در|ی)\\s+([^،,?؟]+)", RegexOption.IGNORE_CASE).find(normalized)
+        val match = Regex("(?:هوا(?:ی|یِ)?|آب.?و.?هوا)\\\s+(?:در|ی)\\\s+([^،,?؟]+)", RegexOption.IGNORE_CASE).find(normalized)
         return match?.groupValues?.getOrNull(1)?.trim()?.takeIf { it.isNotBlank() }
-            ?: Regex("weather\\s+(?:in\\s+)?(.+)", RegexOption.IGNORE_CASE).find(normalized)?.groupValues?.getOrNull(1)?.trim()
+            ?: Regex("weather\\\s+(?:in\\\s+)?(.+)", RegexOption.IGNORE_CASE).find(normalized)?.groupValues?.getOrNull(1)?.trim()
     }
 
     private fun looksLikeCrypto(q: String): Boolean =
@@ -301,8 +301,8 @@ class IndependentSearchEngine {
     }
 
     private fun RawResult.normalized() = copy(
-        title = stripHtml(title).replace(Regex("\\s+"), " ").trim(),
-        snippet = stripHtml(snippet).replace(Regex("\\s+"), " ").trim()
+        title = stripHtml(title).replace(Regex("\\\s+"), " ").trim(),
+        snippet = stripHtml(snippet).replace(Regex("\\\s+"), " ").trim()
     )
 
     private fun queryVariants(query: String): List<String> {
@@ -317,7 +317,7 @@ class IndependentSearchEngine {
 
     private fun rssFeed(feed: String, source: String): List<RawResult> {
         val xml = getText(feed)
-        val items = Regex("<item>([\\s\\S]*?)</item>", Pattern.MULTILINE).findAll(xml).take(10)
+        val items = Regex("<item>([\\\s\\\S]*?)</item>", Pattern.MULTILINE).findAll(xml).take(10)
         return items.mapNotNull { match ->
             val block = match.groupValues[1]
             val title = xmlTag(block, "title")
@@ -365,7 +365,7 @@ class IndependentSearchEngine {
     }
 
     private fun xmlTag(xml: String, tag: String): String =
-        Regex("<" + tag + "(?:\\s[^>]*)?>([\\s\\S]*?)</" + tag + ">", Pattern.MULTILINE)
+        Regex("<" + tag + "(?:\\\s[^>]*)?>([\\\s\\\S]*?)</" + tag + ">", Pattern.MULTILINE)
             .find(xml)?.groupValues?.getOrNull(1)?.trim().orEmpty()
 
     private fun wikipediaImage(title: String): String? {
@@ -380,7 +380,7 @@ class IndependentSearchEngine {
     }
 
     private fun xmlAttr(xml: String, tag: String, attr: String): String {
-        val pattern = Regex("<" + Regex.escape(tag) + "\\b[^>]*\\b" + Regex.escape(attr) + "=[\\"']([^\\"']+)[\\"'][^>]*>", RegexOption.IGNORE_CASE)
+        val pattern = Regex("<" + Regex.escape(tag) + "\\\b[^>]*\\\b" + Regex.escape(attr) + "=[\\"']([^\\"']+)[\\"'][^>]*>", RegexOption.IGNORE_CASE)
         return pattern.find(xml)?.groupValues?.getOrNull(1)?.trim().orEmpty()
     }
 
@@ -394,7 +394,7 @@ class IndependentSearchEngine {
 
     private fun tokenize(text: String): List<String> =
         text.lowercase(Locale.ROOT)
-            .replace(Regex("[^\\p{L}\\p{N}]+"), " ")
+            .replace(Regex("[^\\\p{L}\\\p{N}]+"), " ")
             .split(" ")
             .filter { it.length >= 2 }
 

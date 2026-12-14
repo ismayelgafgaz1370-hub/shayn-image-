@@ -266,7 +266,7 @@ class IndependentSearchEngine {
         val text = "آب‌وهوای " + city + ": دما " + current.optDouble("temperature_2m") + "°C، احساس دما " +
             current.optDouble("apparent_temperature") + "°C، رطوبت " + current.optInt("relative_humidity_2m") +
             "٪، سرعت باد " + current.optDouble("wind_speed_10m") + " km/h"
-        return listOf(RawResult("آب‌وهوای " + city, "https://open-meteo.com/", text, "Open-Meteo", null, System.currentTimeMillis()))
+        return listOf(RawResult("آب‌وهوای " + city, "https://open-meteo.com/", text + " | منبع: Open-Meteo (داده‌های چندمدلی هواشناسی)", "Open-Meteo", null, System.currentTimeMillis()))
     }
 
     private fun extractCity(query: String): String? {
@@ -343,7 +343,7 @@ class IndependentSearchEngine {
             .trim()
 
     private fun sourcePriority(source: String): Int = when (source) {
-        "Wikipedia", "OpenAlex", "Crossref", "White House", "White House Historical Association",
+        "Wikipedia", "OpenAlex", "Crossref", "Open-Meteo", "White House", "White House Historical Association",
         "Miller Center", "Real Madrid", "UEFA", "FIFA", "Biography.com", "Nobel Prize" -> 3
         "Reuters", "AP", "BBC", "IRNA", "ISNA", "Mehr", "Tasnim", "Fars" -> 2
         else -> 1
@@ -355,7 +355,7 @@ class IndependentSearchEngine {
         val matches = terms.count { haystack.contains(it) }
         val sourceBoost = when {
             result.source == "Wikipedia" -> 0.08
-            result.source == "Open-Meteo" || result.source == "CoinGecko" -> 0.30
+            result.source == "Open-Meteo" || result.source == "CoinGecko" || result.source == "CoinPaprika" -> 0.30
             result.source == "OpenAlex" || result.source == "Crossref" -> 0.24
             result.source in iranianSites.map { it.first } -> 0.16
             result.source in mediaSites.map { it.first } -> 0.12

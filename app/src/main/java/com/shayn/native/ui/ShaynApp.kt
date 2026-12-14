@@ -1,11 +1,11 @@
-package com.shayn.native.ui
+package com.shayn.app.ui
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import com.shayn.native.chat.ChatScreen
-import com.shayn.native.chat.ChatViewModel
+import com.shayn.app.chat.ChatScreen
+import com.shayn.app.chat.ChatViewModel
 @Composable
 fun ShaynApp(modifier: Modifier = Modifier) {
     val vm = remember { ChatViewModel() }

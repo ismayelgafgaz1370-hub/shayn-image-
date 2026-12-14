@@ -75,9 +75,9 @@ class IndependentSearchEngine {
 
         val succeeded = results.filter { it.second.isNotEmpty() }.map { it.first }.distinct()
         val merged = results.flatMap { it.second }
-             .map { it.normalized() }
+            .map { it.normalized() }
             .filter { it.url.isNotBlank() && it.title.isNotBlank() }
-            .distinctBy { canonicalUrl(it.url) }
+            .let { diversifyAndDeduplicate(it) }
             .let { enrichImages(it) }
             .map { rank(it, clean) }
             .sortedByDescending { it.score }
@@ -322,6 +322,32 @@ class IndependentSearchEngine {
 
     private fun looksLikeWeather(q: String): Boolean =
         listOf("هوا", "آب و هوا", "آب‌وهوا", "weather", "دما", "بارش", "رطوبت").any(q.lowercase(Locale.ROOT)::contains)
+
+    private fun diversifyAndDeduplicate(results: List<RawResult>): List<RawResult> {
+        val unique = results.distinctBy { canonicalUrl(it.url) }
+        val byTitle = unique.distinctBy { normalizeTitle(it.title) }
+        val perDomain = mutableMapOf<String, Int>()
+        return byTitle.sortedByDescending { sourcePriority(it.source) }.filter { item ->
+            val domain = runCatching { URL(item.url).host.lowercase(Locale.ROOT).removePrefix("www.") }.getOrDefault(item.source.lowercase(Locale.ROOT))
+            val count = perDomain[domain] ?: 0
+            if (count >= 2) false else {
+                perDomain[domain] = count + 1
+                true
+            }
+        }
+    }
+
+    private fun normalizeTitle(title: String): String =
+        title.lowercase(Locale.ROOT)
+            .replace(Regex("[^\\p{L}\\p{N}]+"), " ")
+            .trim()
+
+    private fun sourcePriority(source: String): Int = when (source) {
+        "Wikipedia", "OpenAlex", "Crossref", "White House", "White House Historical Association",
+        "Miller Center", "Real Madrid", "UEFA", "FIFA", "Biography.com", "Nobel Prize" -> 3
+        "Reuters", "AP", "BBC", "IRNA", "ISNA", "Mehr", "Tasnim", "Fars" -> 2
+        else -> 1
+    }
 
     private fun rank(result: RawResult, query: String): SearchResult {
         val terms = tokenize(query)

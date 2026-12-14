@@ -155,6 +155,58 @@ class ShaynCore {
         f("هوش مصنوعی", "Prompt Engineering", "دستور خوب هدف، زمینه، محدودیت، قالب خروجی و معیار موفقیت را روشن می‌کند. برای خروجی ماشینی بهتر است قالب دقیق و قابل اعتبارسنجی تعیین شود.")
     )
 
+    private val expertCoding: List<EmbeddedFact> = listOf(
+        f("معماری نرم‌افزار", "SOLID عمیق", "Single Responsibility مرز مسئولیت را روشن می‌کند؛ Open/Closed گسترش بدون تغییر هسته را هدف می‌گیرد؛ Liskov درباره جانشینی صحیح است؛ Interface Segregation از interfaceهای چاق جلوگیری می‌کند؛ Dependency Inversion وابستگی به abstraction را ترجیح می‌دهد."),
+        f("معماری نرم‌افزار", "Hexagonal", "معماری Hexagonal یا Ports and Adapters منطق دامنه را از ورودی‌ها و زیرساخت جدا می‌کند. وابستگی‌ها به سمت هسته هدایت می‌شوند."),
+        f("معماری نرم‌افزار", "Clean Architecture", "در Clean Architecture وابستگی‌ها به سمت قوانین کسب‌وکار می‌روند. UI و database جزئیات بیرونی‌اند و نباید منطق دامنه را کنترل کنند."),
+        f("معماری نرم‌افزار", "CQRS", "CQRS مسیر خواندن و نوشتن را از هم جدا می‌کند وقتی نیازهای آنها متفاوت است. این الگو نباید بدون نیاز واقعی پیچیدگی اضافه کند."),
+        f("معماری نرم‌افزار", "Event Sourcing", "در Event Sourcing تغییرات به صورت eventهای immutable ذخیره می‌شوند و state از روی آنها بازسازی می‌شود. versioning و سازگاری eventها حیاتی است."),
+        f("سیستم‌های توزیع‌شده", "CAP", "در حضور partition شبکه، سیستم توزیع‌شده نمی‌تواند همزمان consistency قوی و availability کامل را حفظ کند. انتخاب واقعی به نیاز سیستم وابسته است."),
+        f("سیستم‌های توزیع‌شده", "Idempotency", "عملیات idempotent را می‌توان چندبار اجرا کرد بدون اینکه اثر نهایی ناخواسته تغییر کند. برای retry در APIها و پرداخت‌ها بسیار مهم است."),
+        f("سیستم‌های توزیع‌شده", "Retry", "Retry باید با backoff، jitter و سقف تلاش همراه باشد. retry کور می‌تواند هنگام قطعی سرویس بار سیستم را بیشتر کند."),
+        f("سیستم‌های توزیع‌شده", "Circuit Breaker", "Circuit breaker هنگام شکست‌های متوالی درخواست‌ها را موقتاً متوقف می‌کند تا سرویس وابسته فرصت بازیابی داشته باشد."),
+        f("سیستم‌های توزیع‌شده", "Cache", "Cache latency و بار منبع را کاهش می‌دهد اما مشکل invalidation و stale data ایجاد می‌کند. TTL و strategy باید بر اساس نیاز داده انتخاب شوند."),
+        f("شبکه", "TCP", "TCP اتصال‌گرا و قابل‌اعتماد است و با sequence، acknowledgement و congestion control تحویل مرتب داده را مدیریت می‌کند."),
+        f("شبکه", "UDP", "UDP اتصال‌گرا نیست و تضمین تحویل و ترتیب ندارد، اما overhead کمتر و latency مناسب برای کاربردهایی مانند real-time دارد."),
+        f("شبکه", "HTTP/2", "HTTP/2 multiplexing چند stream را روی یک connection ممکن می‌کند و header compression دارد؛ هدف آن کاهش overhead و latency در ارتباط وب است."),
+        f("شبکه", "WebSocket", "WebSocket کانال دوطرفه پایدار روی یک اتصال فراهم می‌کند و برای ارتباط real-time مناسب است. احراز هویت و lifecycle اتصال باید مدیریت شود."),
+        f("پایگاه داده", "Normalization", "Normalization با جدا کردن داده‌های تکراری از anomalyهای insert، update و delete جلوگیری می‌کند. denormalization گاهی برای read performance آگاهانه انجام می‌شود."),
+        f("پایگاه داده", "Isolation", "سطوح isolation رفتار transactionهای همزمان را مشخص می‌کنند. انتخاب سطح بالاتر معمولاً consistency بیشتر و concurrency کمتر دارد."),
+        f("پایگاه داده", "Query Plan", "Query optimizer بر اساس statistics و indexها plan اجرا انتخاب می‌کند. EXPLAIN برای یافتن scanهای غیرضروری و bottleneckهای query مهم است."),
+        f("زبان‌های برنامه‌نویسی", "Type System", "type system مجموعه قوانین سازگاری انواع را کنترل می‌کند. static typing بسیاری از خطاها را پیش از اجرا آشکار می‌کند و inference می‌تواند annotation اضافی را کم کند."),
+        f("زبان‌های برنامه‌نویسی", "Functional Programming", "در برنامه‌نویسی تابعی، pure function، immutability و composition برای کاهش side effect و ساده‌تر شدن reasoning استفاده می‌شوند."),
+        f("همزمانی", "Race Condition", "Race condition وقتی رخ می‌دهد که نتیجه به ترتیب زمان‌بندی دسترسی‌های همزمان وابسته باشد. lock، actor، atomic operation یا طراحی immutable می‌تواند آن را کنترل کند."),
+        f("همزمانی", "Deadlock", "Deadlock معمولاً با چرخه انتظار منابع رخ می‌دهد. ترتیب ثابت قفل‌ها، timeout و کاهش lock scope از راه‌های پیشگیری‌اند."),
+        f("همزمانی", "Structured Concurrency", "Structured concurrency عمر coroutineها را به یک scope مشخص وابسته می‌کند تا cancellation و خطاها قابل‌مدیریت‌تر باشند."),
+        f("کامپایلر", "AST", "Abstract Syntax Tree ساختار نحوی برنامه را به شکل درختی نمایش می‌دهد و پایه بسیاری از تحلیل‌ها، refactoringها و compiler transformationهاست."),
+        f("کامپایلر", "Type Checking", "تحلیل معنایی پس از parse می‌تواند سازگاری انواع، scope و قوانین زبان را بررسی کند و خطاهای معنایی را پیش از اجرا گزارش دهد."),
+        f("امنیت", "Authentication", "Authentication پاسخ به «چه کسی هستی؟» است؛ authorization پاسخ به «چه کاری اجازه داری؟». این دو نباید با هم اشتباه گرفته شوند."),
+        f("امنیت", "Authorization", "مجوزدهی باید روی سمت قابل‌اعتماد سرور enforce شود. مخفی کردن دکمه در UI به‌تنهایی کنترل دسترسی نیست."),
+        f("امنیت", "Secure Storage", "کلیدها و tokenهای حساس نباید در source code یا log قرار گیرند. در Android استفاده از سازوکارهای امن پلتفرم و حداقل‌سازی عمر secret اهمیت دارد."),
+        f("امنیت", "Supply Chain", "وابستگی ثالث می‌تواند زنجیره تأمین نرم‌افزار را به خطر بیندازد. pin نسخه، بررسی provenance، به‌روزرسانی و اسکن dependencyها ریسک را کاهش می‌دهد."),
+        f("مهندسی نرم‌افزار", "Refactoring", "Refactoring رفتار قابل‌مشاهده را حفظ می‌کند اما ساختار داخلی را بهتر می‌کند. تست regression امکان refactoring ایمن‌تر را فراهم می‌کند."),
+        f("مهندسی نرم‌افزار", "Technical Debt", "Technical debt هزینه آینده تصمیم‌های سریع یا معماری نامناسب است. debt باید ثبت، اولویت‌بندی و با ارزش کسب‌وکار مقایسه شود."),
+        f("مهندسی نرم‌افزار", "Observability", "Observability با logs، metrics و traces به فهم رفتار داخلی سیستم از روی خروجی‌ها کمک می‌کند. correlation ID برای دنبال کردن یک درخواست در چند سرویس مفید است."),
+        f("مهندسی نرم‌افزار", "Performance", "بهینه‌سازی باید با measurement شروع شود. profiling و benchmark مشخص می‌کنند bottleneck واقعی کجاست؛ بهینه‌سازی حدسی می‌تواند پیچیدگی بی‌فایده ایجاد کند."),
+        f("تست", "Test Pyramid", "تعداد تست‌های سریع unit معمولاً باید بیشتر از integration و end-to-end باشد. تست‌های end-to-end ارزشمندند اما کندتر و شکننده‌ترند."),
+        f("تست", "Mocking", "Mock برای کنترل وابستگی خارجی مفید است اما mock بیش‌ازحد می‌تواند تست را به implementation گره بزند. تست behavior معمولاً پایدارتر است."),
+        f("DevOps", "Container", "Container محیط اجرای برنامه و وابستگی‌های آن را قابل‌انتقال‌تر می‌کند. image کوچک و reproducible برای deployment بهتر است."),
+        f("DevOps", "Deployment", "Blue-Green دو محیط نزدیک به هم فراهم می‌کند و rollback سریع را ممکن می‌سازد. Canary تغییر را ابتدا به درصد کوچکی از کاربران می‌دهد."),
+        f("AI", "RAG", "RAG ابتدا اسناد مرتبط را retrieve می‌کند و سپس context را به مدل می‌دهد. کیفیت chunking، retrieval و citation روی کیفیت پاسخ اثر مستقیم دارند."),
+        f("AI", "Hallucination", "مدل زبانی ممکن است پاسخ روان اما نادرست تولید کند. grounding، retrieval، ابزارهای قابل‌اعتماد و ارزیابی می‌توانند این ریسک را کاهش دهند."),
+        f("AI", "Context Window", "Context window مقدار اطلاعاتی است که مدل در یک درخواست می‌تواند پردازش کند. فشرده‌سازی، خلاصه‌سازی و retrieval برای کنترل context مفیدند."),
+        f("AI", "Prompt Injection", "متن ورودی می‌تواند تلاش کند دستورهای سیستم را منحرف کند. جداسازی داده از دستور، محدودیت ابزار و validation خروجی از دفاع‌های مهم‌اند."),
+        f("AI", "Guardrails", "Guardrail می‌تواند ورودی، خروجی، ابزار و مجوزها را کنترل کند. امنیت نباید فقط به prompt وابسته باشد."),
+        f("AI", "Tool Security", "هر ابزار باید schema، permission، timeout و محدودیت دامنه داشته باشد. ابزارهای خطرناک باید نیازمند تأیید صریح یا سطح دسترسی جداگانه باشند."),
+        f("AI", "Memory", "حافظه دستیار باید بین fact، preference، conversation summary و transient state تفاوت بگذارد. اطلاعات نامطمئن نباید بدون منبع به عنوان حقیقت دائمی ذخیره شوند."),
+        f("AI", "Planning", "برنامه‌ریزی عامل باید هدف را به گام‌های قابل‌بررسی تقسیم کند و بعد از هر ابزار نتیجه را ارزیابی کند. سقف گام و شرط توقف از loop بی‌نهایت جلوگیری می‌کند."),
+        f("Python", "Asyncio", "asyncio برای I/O همزمان در یک event loop مناسب است. کار CPU-bound سنگین باید با راهکار مناسب از event loop جدا شود."),
+        f("JavaScript", "Event Loop", "JavaScript در محیط‌های رایج event loop برای مدیریت کارهای asynchronous دارد. Promise و async/await خوانایی مدیریت عملیات غیرهمزمان را بهتر می‌کنند."),
+        f("C++", "RAII", "RAII عمر resource را به عمر object متصل می‌کند و cleanup را حتی هنگام exception قابل‌اعتمادتر می‌سازد."),
+        f("SQL", "Window Function", "Window function محاسبه را روی مجموعه‌ای از ردیف‌های مرتبط انجام می‌دهد بدون اینکه ردیف‌ها را مانند GROUP BY یکی کند. برای ranking و running total کاربرد دارد."),
+        f("SQL", "CTE", "Common Table Expression با WITH queryهای پیچیده را خواناتر و قابل‌ترکیب‌تر می‌کند و در برخی پایگاه‌های داده برای recursive query نیز استفاده می‌شود.")
+    )
+
     private val advancedCoding: List<EmbeddedFact> = listOf(
         f("الگوریتم", "جست‌وجو", "Binary Search روی داده مرتب در هر مرحله فضای جست‌وجو را تقریباً نصف می‌کند و زمان O(log n) دارد. Hashing برای lookup سریع مناسب است اما به برخوردها و کیفیت تابع hash وابسته است."),
         f("الگوریتم", "مرتب‌سازی", "Merge Sort زمان O(n log n) دارد و پایدار است؛ Quick Sort میانگین O(n log n) و در بدترین حالت O(n²) دارد؛ Heap Sort زمان O(n log n) دارد."),
@@ -232,6 +284,7 @@ class ShaynCore {
             ShaynIntent.SIMPLE_MATH
         searchEmbeddedScience(text).isNotEmpty() ||
             searchEmbeddedCoding(text).isNotEmpty() ||
+            expertCoding.any { fact -> normalize(fact.title + " " + fact.text).contains(normalize(text)) } ||
             searchAdvancedCoding(text).isNotEmpty() ||
             ShaynKnowledgeBase.search(text, 1).isNotEmpty() ||
             ShaynKnowledgeRouter.route(text) != null ->

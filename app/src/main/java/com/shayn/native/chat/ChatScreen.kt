@@ -99,33 +99,33 @@ fun ChatScreen(state: ChatState, onMenu: () -> Unit, onSend: (String) -> Unit, o
                 shadowElevation = 2.dp
             ) {
                 Row(
-                    Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 5.dp, vertical = 3.dp),
+                    Modifier.fillMaxWidth().heightIn(min = 54.dp).padding(horizontal = 5.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.Bottom
                 ) {
-                    FilledIconButton(
-                        onClick = { if (draft.isNotBlank()) { onSend(draft); draft = "" } },
-                        modifier = Modifier.size(40.dp),
-                        shape = CircleShape
-                    ) {
-                        Icon(if (draft.isBlank()) Icons.Default.Mic else Icons.Default.Send, "ارسال")
+                    IconButton(onClick = {}, modifier = Modifier.size(44.dp)) {
+                        Icon(Icons.Default.AttachFile, "افزودن فایل")
                     }
                     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                         BasicTextField(
                             value = draft,
                             onValueChange = { draft = it },
-                            modifier = Modifier.weight(1f).padding(horizontal = 8.dp, vertical = 4.dp),
+                            modifier = Modifier.weight(1f).padding(horizontal = 8.dp, vertical = 5.dp),
                             textStyle = LocalTextStyle.current.copy(color = MaterialTheme.colorScheme.onSurface),
                             maxLines = 6,
                             decorationBox = { innerTextField ->
-                                Box(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp)) {
+                                Box(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp)) {
                                     if (draft.isBlank()) Text("پیام خود را بنویسید...", color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     innerTextField()
                                 }
                             }
                         )
                     }
-                    IconButton(onClick = {}, modifier = Modifier.size(40.dp)) {
-                        Icon(Icons.Default.AttachFile, "افزودن فایل")
+                    FilledIconButton(
+                        onClick = { if (draft.isNotBlank()) { onSend(draft); draft = "" } },
+                        modifier = Modifier.size(44.dp),
+                        shape = CircleShape
+                    ) {
+                        Icon(if (draft.isBlank()) Icons.Default.Mic else Icons.Default.Send, "ارسال")
                     }
                 }
             }

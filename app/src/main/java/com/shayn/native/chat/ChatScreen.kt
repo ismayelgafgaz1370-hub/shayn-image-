@@ -13,7 +13,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun ChatScreen(state: ChatState, onMenu: () -> Unit, onSend: (String) -> Unit, onNewChat: () -> Unit) {
+fun ChatScreen(state: ChatState, onMenu: () -> Unit, onSend: (String) -> Unit, onNewChat: () -> Unit, modelBusy: Boolean = false) {
     var draft by remember { mutableStateOf("") }
     val list = rememberLazyListState()
 
@@ -65,7 +65,7 @@ fun ChatScreen(state: ChatState, onMenu: () -> Unit, onSend: (String) -> Unit, o
                     value = draft,
                     onValueChange = { draft = it },
                     modifier = Modifier.weight(1f),
-                    placeholder = { Text("پیام خود را بنویسید...") },
+                    placeholder = { Text(if (modelBusy) "شاین در حال استدلال است..." else "پیام خود را بنویسید...") },
                     maxLines = 6,
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = MaterialTheme.colorScheme.surface,

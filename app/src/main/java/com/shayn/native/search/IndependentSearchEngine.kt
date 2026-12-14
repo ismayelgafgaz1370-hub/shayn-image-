@@ -10,6 +10,10 @@ import java.net.URLEncoder
 import java.net.URL
 import java.util.Locale
 import java.util.regex.Pattern
+import java.time.ZonedDateTime
+import java.time.Instant
+import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
 
 data class SearchResult(
     val title: String,
@@ -17,6 +21,7 @@ data class SearchResult(
     val snippet: String,
     val source: String,
     val imageUrl: String? = null,
+    val publishedAt: Long? = null,
     val score: Double = 0.0
 )
 
@@ -34,7 +39,8 @@ class IndependentSearchEngine {
         val url: String,
         val snippet: String,
         val source: String,
-        val imageUrl: String? = null
+        val imageUrl: String? = null,
+        val publishedAt: Long? = null
     )
 
     suspend fun search(query: String, limit: Int = 8): SearchReport = coroutineScope {
@@ -46,9 +52,11 @@ class IndependentSearchEngine {
         jobs += "Wikipedia" to suspend { wikipedia(clean) }
         jobs += "DuckDuckGo" to suspend { duckDuckGo(clean) }
         jobs += "Google News" to suspend { googleNews(clean) }
+        queryVariants(clean).forEachIndexed { index, variant -> jobs += "Google Search $index" to suspend { googleNews(variant) } }
         category(clean)?.let { cat -> jobs += "News:" + cat to suspend { googleNews(cat + " " + clean) } }
         iranianSites.forEach { (name, domain) -> jobs += name to suspend { googleNews("site:" + domain + " " + clean) } }
         mediaSites.forEach { (name, domain) -> jobs += name to suspend { googleNews("site:" + domain + " " + clean) } }
+        rssSources.forEach { (name, feed) -> jobs += name to suspend { rssFeed(feed, name) } }
         if (looksLikeCrypto(clean)) jobs += "CoinGecko" to suspend { crypto(clean) }
         if (looksLikeWeather(clean)) jobs += "Open-Meteo" to suspend { weather(clean) }
 
@@ -56,11 +64,12 @@ class IndependentSearchEngine {
             async(Dispatchers.IO) { name to runCatching { task() }.getOrElse { emptyList() } }
         }.map { it.await() }
 
-        val succeeded = results.filter { it.second.isNotEmpty() }.map { it.first }
+        val succeeded = results.filter { it.second.isNotEmpty() }.map { it.first }.distinct()
         val merged = results.flatMap { it.second }
-            .map { it.normalized() }
+             .map { it.normalized() }
             .filter { it.url.isNotBlank() && it.title.isNotBlank() }
             .distinctBy { canonicalUrl(it.url) }
+            .let { enrichImages(it) }
             .map { rank(it, clean) }
             .sortedByDescending { it.score }
             .take(limit.coerceIn(1, 20))
@@ -142,11 +151,12 @@ class IndependentSearchEngine {
             val title = xmlTag(block, "title")
             val link = xmlTag(block, "link")
             val description = stripHtml(xmlTag(block, "description"))
+            val published = parseDate(xmlTag(block, "pubDate"))
             val image = xmlAttr(block, "media:content", "url")
                 .ifBlank { xmlAttr(block, "media:thumbnail", "url") }
                 .ifBlank { xmlAttr(block, "enclosure", "url") }
             if (title.isBlank() || link.isBlank()) null
-            else RawResult(title, link, description, "Google News RSS", image.ifBlank { null })
+            else RawResult(title, link, description, "Google News RSS", image.ifBlank { null }, published)
         }.toList()
     }
 
@@ -165,7 +175,7 @@ class IndependentSearchEngine {
         val irr = coin.optDouble("irr", Double.NaN)
         val change = coin.optDouble("usd_24h_change", Double.NaN)
         val text = "قیمت فعلی " + id + ": USD=" + usd + "، IRR=" + irr + "، تغییر ۲۴ساعته=" + change + "%"
-        return listOf(RawResult("قیمت " + id, "https://www.coingecko.com/en/coins/" + id, text, "CoinGecko"))
+        return listOf(RawResult("قیمت " + id, "https://www.coingecko.com/en/coins/" + id, text, "CoinGecko", null, System.currentTimeMillis()))
     }
 
     private fun weather(query: String): List<RawResult> {
@@ -180,7 +190,7 @@ class IndependentSearchEngine {
         val text = "آب‌وهوای " + city + ": دما " + current.optDouble("temperature_2m") + "°C، احساس دما " +
             current.optDouble("apparent_temperature") + "°C، رطوبت " + current.optInt("relative_humidity_2m") +
             "٪، سرعت باد " + current.optDouble("wind_speed_10m") + " km/h"
-        return listOf(RawResult("آب‌وهوای " + city, "https://open-meteo.com/", text, "Open-Meteo"))
+        return listOf(RawResult("آب‌وهوای " + city, "https://open-meteo.com/", text, "Open-Meteo", null, System.currentTimeMillis()))
     }
 
     private fun extractCity(query: String): String? {
@@ -213,7 +223,8 @@ class IndependentSearchEngine {
             snippet = result.snippet,
             source = result.source,
             imageUrl = result.imageUrl,
-            score = matches.toDouble() / terms.size.coerceAtLeast(1) + sourceBoost
+            publishedAt = result.publishedAt,
+            score = matches.toDouble() / terms.size.coerceAtLeast(1) + sourceBoost + freshnessBoost(result.publishedAt)
         )
     }
 
@@ -221,6 +232,49 @@ class IndependentSearchEngine {
         title = stripHtml(title).replace(Regex("\\s+"), " ").trim(),
         snippet = stripHtml(snippet).replace(Regex("\\s+"), " ").trim()
     )
+
+    private fun queryVariants(query: String): List<String> {
+        val q = query.trim()
+        val variants = linkedSetOf<String>()
+        variants += q
+        if (!q.contains("اخبار") && !q.contains("خبر")) variants += "$q اخبار"
+        if (!q.contains("آخرین") && !q.contains("امروز")) variants += "آخرین $q"
+        if (q.contains("ایران") || q.contains("ایرانی")) variants += "$q ایران"
+        return variants.take(3)
+    }
+
+    private fun rssFeed(feed: String, source: String): List<RawResult> {
+        val xml = getText(feed)
+        val items = Regex("<item>([\\s\\S]*?)</item>", Pattern.MULTILINE).findAll(xml).take(10)
+        return items.mapNotNull { match ->
+            val block = match.groupValues[1]
+            val title = xmlTag(block, "title")
+            val link = xmlTag(block, "link")
+            val description = stripHtml(xmlTag(block, "description"))
+            val published = parseDate(xmlTag(block, "pubDate"))
+            if (title.isBlank() || link.isBlank()) null
+            else RawResult(title, link, description, source, null, published)
+        }.toList()
+    }
+
+    private fun enrichImages(results: List<RawResult>): List<RawResult> = results.map { result ->
+        if (!result.imageUrl.isNullOrBlank()) result else runCatching {
+            val html = getText(result.url)
+            val image = Regex("<meta[^>]+(?:property|name)=[\\"'](?:og:image|twitter:image)[\\"'][^>]+content=[\\"']([^\\"']+)[\\"']", RegexOption.IGNORE_CASE)
+                .find(html)?.groupValues?.getOrNull(1)?.trim()
+                ?: Regex("<meta[^>]+content=[\\"']([^\\"']+)[\\"'][^>]+(?:property|name)=[\\"'](?:og:image|twitter:image)[\\"']", RegexOption.IGNORE_CASE)
+                    .find(html)?.groupValues?.getOrNull(1)?.trim()
+            result.copy(imageUrl = image)
+        }.getOrElse { result }
+    }
+
+    private fun parseDate(value: String): Long? {
+        val v = value.trim()
+        if (v.isBlank()) return null
+        return runCatching { ZonedDateTime.parse(v, DateTimeFormatter.RFC_1123_DATE_TIME).toInstant().toEpochMilli() }
+            .recoverCatching { Instant.parse(v).toEpochMilli() }
+            .getOrNull()
+    }
 
     private fun get(url: String): org.json.JSONObject = org.json.JSONObject(getText(url))
 
@@ -274,10 +328,25 @@ class IndependentSearchEngine {
             .split(" ")
             .filter { it.length >= 2 }
 
+    private fun freshnessBoost(publishedAt: Long?): Double {
+        val ageHours = publishedAt?.let { ((System.currentTimeMillis() - it).coerceAtLeast(0L) / 3_600_000.0) } ?: return 0.0
+        return when { ageHours < 6 -> 0.20; ageHours < 24 -> 0.12; ageHours < 72 -> 0.05; else -> 0.0 }
+    }
+
     private fun canonicalUrl(url: String): String =
         url.trim().lowercase(Locale.ROOT).removeSuffix("/").substringBefore("#")
 
     companion object {
+        private val rssSources = listOf(
+            "Ars Technica" to "https://feeds.arstechnica.com/arstechnica/index",
+            "The Verge" to "https://www.theverge.com/rss/index.xml",
+            "TechCrunch" to "https://techcrunch.com/feed/",
+            "NASA" to "https://www.nasa.gov/feed/",
+            "ScienceDaily" to "https://www.sciencedaily.com/rss/all.xml",
+            "ESPN" to "https://www.espn.com/espn/rss/news",
+            "CoinDesk" to "https://www.coindesk.com/arc/outboundfeeds/rss/"
+        )
+
         private val iranianSites = listOf(
             "IRNA" to "irna.ir",
             "ISNA" to "isna.ir",

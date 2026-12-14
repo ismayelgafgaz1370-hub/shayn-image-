@@ -20,8 +20,14 @@ class ChatViewModel(context:Context) {
         state=state.copy(messages=state.messages+user+pending,busy=true,status="در حال فکر کردن")
         scope.launch {
             try {
-                state=state.copy(status="در حال آماده‌سازی مدل")
-                val answer=brain.answer(t,history)
+                state=state.copy(status=brain.modelStatus())
+                val statusJob=launch {
+                    while (isActive) {
+                        state=state.copy(status=brain.modelStatus())
+                        delay(400)
+                    }
+                }
+                val answer=try { brain.answer(t,history) } finally { statusJob.cancel() }
                 state=state.copy(messages=state.messages.dropLast(1)+ChatMessage(pending.id,answer,false),busy=false,status=null)
             } catch(e:Exception) {
                 val msg=e.message ?: "خطای نامشخص"

@@ -1,4 +1,6 @@
 package com.shayn.app.chat
+import android.content.Intent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.lazy.*
@@ -8,6 +10,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -94,7 +97,51 @@ fun ChatScreen(state: ChatState, onMenu: () -> Unit, onSend: (String) -> Unit, o
 }
 @Composable
 private fun MessageBubble(m: ChatMessage) {
+    val context = LocalContext.current
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (m.fromUser) Arrangement.Start else Arrangement.End) {
-        Box(Modifier.widthIn(max = 330.dp).clip(RoundedCornerShape(18.dp)).background(if (m.fromUser) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant).padding(16.dp, 11.dp)) { Text(m.text) }
+        Column(
+            modifier = Modifier.widthIn(max = 330.dp),
+            horizontalAlignment = if (m.fromUser) Alignment.Start else Alignment.End
+        ) {
+            Box(
+                Modifier
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(if (m.fromUser) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant)
+                    .padding(16.dp, 11.dp)
+            ) { Text(m.text) }
+
+            if (!m.fromUser && !m.pending) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = 2.dp),
+                    horizontalArrangement = Arrangement.Start
+                ) {
+                    IconButton(
+                        onClick = {
+                            val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("پیام شاین", m.text))
+                        },
+                        modifier = Modifier.size(30.dp)
+                    ) {
+                        Icon(Icons.Default.ContentCopy, "کپی", modifier = Modifier.size(17.dp))
+                    }
+                    IconButton(
+                        onClick = {
+                            context.startActivity(
+                                Intent.createChooser(
+                                    Intent(Intent.ACTION_SEND).apply {
+                                        type = "text/plain"
+                                        putExtra(Intent.EXTRA_TEXT, m.text)
+                                    },
+                                    "اشتراک‌گذاری پیام"
+                                )
+                            )
+                        },
+                        modifier = Modifier.size(30.dp)
+                    ) {
+                        Icon(Icons.Default.Share, "اشتراک‌گذاری", modifier = Modifier.size(17.dp))
+                    }
+                }
+            }
+        }
     }
 }

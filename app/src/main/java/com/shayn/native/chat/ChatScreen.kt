@@ -60,23 +60,28 @@ fun ChatScreen(state: ChatState, onMenu: () -> Unit, onSend: (String) -> Unit, o
             tonalElevation = 2.dp
         ) {
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.Bottom
             ) {
                 IconButton(onClick = {}) {
                     Icon(Icons.Default.AttachFile, "افزودن فایل")
                 }
-                OutlinedTextField(
-                    value = draft,
-                    onValueChange = { draft = it },
+                Box(
                     modifier = Modifier.weight(1f),
-                    placeholder = { Text("پیام خود را بنویسید...") },
-                    maxLines = 6,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = MaterialTheme.colorScheme.surface,
-                        unfocusedBorderColor = MaterialTheme.colorScheme.surface
+                    contentAlignment = Alignment.Center
+                ) {
+                    OutlinedTextField(
+                        value = draft,
+                        onValueChange = { draft = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = { Text("پیام خود را بنویسید...") },
+                        maxLines = 6,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = MaterialTheme.colorScheme.surface,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.surface
+                        )
                     )
-                )
+                }
                 IconButton(onClick = {
                     if (draft.isNotBlank()) {
                         onSend(draft)

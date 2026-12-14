@@ -58,6 +58,9 @@ class IndependentSearchEngine {
         iranianSites.forEach { (name, domain) -> jobs += name to suspend { googleNews("site:" + domain + " " + clean) } }
         mediaSites.forEach { (name, domain) -> jobs += name to suspend { googleNews("site:" + domain + " " + clean) } }
         referenceSites.forEach { (name, domain) -> jobs += name to suspend { googleNews("site:" + domain + " " + clean) } }
+        majorNewsSources.forEach { (name, domain) ->
+            if (looksLikeNews(clean)) jobs += name to suspend { googleNews("site:" + domain + " " + clean) }
+        }
         if (looksLikeRecords(clean)) jobs += "Guinness World Records" to suspend { googleNews("site:guinnessworldrecords.com " + clean) }
         if (looksLikeCinema(clean)) cinemaSites.forEach { (name, domain) -> jobs += name to suspend { googleNews("site:" + domain + " " + clean) } }
         shoppingSites.forEach { (name, domain) -> jobs += name to suspend { googleNews("site:" + domain + " " + clean) } }
@@ -327,6 +330,9 @@ class IndependentSearchEngine {
     private fun looksLikeCinema(q: String): Boolean =
         listOf("بازیگر", "بازیگران", "بازیگری", "سینما", "فیلم", "کارگردان", "سریال", "هنرمند", "بازیگر ایرانی", "iranian actor", "cinema", "film").any(q.lowercase(Locale.ROOT)::contains)
 
+    private fun looksLikeNews(q: String): Boolean =
+        listOf("خبر", "اخبار", "آخرین", "امروز", "فوری", "سیاسی", "اقتصادی", "تکنولوژی", "فناوری", "ورزش", "کریپتو", "ارز دیجیتال", "news", "latest", "politics", "economy", "technology", "sports", "crypto").any(q.lowercase(Locale.ROOT)::contains)
+
     private fun looksLikeRecords(q: String): Boolean =
         listOf("گینس", "رکورد جهانی", "رکوردهای جهان", "world record", "guinness", "guinness world records").any(q.lowercase(Locale.ROOT)::contains)
 
@@ -495,7 +501,16 @@ class IndependentSearchEngine {
         url.trim().lowercase(Locale.ROOT).removeSuffix("/").substringBefore("#")
 
     companion object {
-        private val rssSources = listOf(
+        private val majorNewsSources = listOf(
+        "Reuters" to "reuters.com",
+        "AP News" to "apnews.com",
+        "BBC" to "bbc.com",
+        "Al Jazeera" to "aljazeera.com",
+        "CNBC" to "cnbc.com",
+        "Bloomberg" to "bloomberg.com"
+    )
+
+    private val rssSources = listOf(
             "Ars Technica" to "https://feeds.arstechnica.com/arstechnica/index",
             "The Verge" to "https://www.theverge.com/rss/index.xml",
             "TechCrunch" to "https://techcrunch.com/feed/",

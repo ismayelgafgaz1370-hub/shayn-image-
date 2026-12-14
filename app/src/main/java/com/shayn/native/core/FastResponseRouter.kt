@@ -48,8 +48,8 @@ class FastResponseRouter(
 
     private fun capabilityQuestion(text: String): String? {
         val q = normalizeConversationText(text)
-        if (!Regex("^(تو|شاین)\s+(چی|چه)\s+(کارهایی|کارهایی رو|کارا)\s*(بلدی|میتونی|می تونی)\??$").matches(q) &&
-            !Regex("^(چه|چی)\s+کارهایی\s+(بلدی|میتونی|می تونی)\??$").matches(q)
+        if (!Regex("^(تو|شاین)\\s+(چی|چه)\\s+(کارهایی|کارهایی رو|کارا)\\s*(بلدی|میتونی|می تونی)\\??$").matches(q) &&
+            !Regex("^(چه|چی)\\s+کارهایی\\s+(بلدی|میتونی|می تونی)\\??$").matches(q)
         ) return null
         return "می‌تونم در گفت‌وگو، حل مسئله، محاسبه، نگه‌داری زمینه و حافظه، جست‌وجوی وب، خبر و داده‌های زنده کمکت کنم."
     }

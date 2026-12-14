@@ -22,7 +22,7 @@ class ChatViewModel(context:Context) {
     var chats by mutableStateOf(listOf(ChatSummary("1","گفتگوی جدید"))); private set
     var selectedChatId by mutableStateOf("1"); private set
     private var nextId=1L
-    private val appContext=context.applicationContext
+    private val appContext: Context = context.applicationContext
     private val chatPrefs = appContext.getSharedPreferences("shayn_chat_history", Context.MODE_PRIVATE)
 
     init {

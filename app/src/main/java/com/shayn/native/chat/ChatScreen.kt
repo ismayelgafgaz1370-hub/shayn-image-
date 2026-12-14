@@ -40,7 +40,7 @@ fun ChatScreen(state: ChatState, onMenu: () -> Unit, onSend: (String) -> Unit, o
                 }
             } else {
                 LazyColumn(state = list, modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 16.dp)) {
-                    items(state.messages, key = { it.id }) { MessageBubble(it) }
+                    items(state.messages.filterNot { it.pending }, key = { it.id }) { MessageBubble(it) }
                 }
             }
         }

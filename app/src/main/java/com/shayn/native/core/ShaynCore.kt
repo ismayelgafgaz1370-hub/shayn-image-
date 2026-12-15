@@ -1,8 +1,5 @@
 package com.shayn.app.core
 
-import com.shayn.app.compute.ComputeRequest
-import com.shayn.app.compute.ComputeResult
-import com.shayn.app.compute.ShaynComputeGateway
 import com.shayn.app.llm.ConversationContext
 import com.shayn.app.llm.ResponseVerifier
 import com.shayn.app.llm.ReasoningRouter
@@ -10,6 +7,7 @@ import com.shayn.app.llm.ShaynMemoryStore
 import com.shayn.app.search.IndependentSearchEngine
 import com.shayn.app.search.SearchIntentDetector
 import com.shayn.app.search.SearchMode
+import com.shayn.app.search.ApertiumTranslator
 
 data class ShaynTask(
     val prompt: String,
@@ -36,7 +34,6 @@ data class ShaynCoreResult(
 )
 
 class ShaynCore(
-    private val gateway: ShaynComputeGateway,
     private val memory: ShaynMemoryStore,
     private val context: ConversationContext = ConversationContext(),
     private val reasoning: ReasoningRouter = ReasoningRouter(),
@@ -46,7 +43,9 @@ class ShaynCore(
     private val fastRouter: FastResponseRouter = FastResponseRouter(memory),
     private val toolRouter: ShaynToolRouter = ShaynToolRouter(searchIntent),
     private val executionPolicy: ShaynExecutionPolicy = ShaynExecutionPolicy(),
-    private val nativeIntelligence: ShaynNativeIntelligence = ShaynNativeIntelligence()
+    private val nativeIntelligence: ShaynNativeIntelligence = ShaynNativeIntelligence(),
+    private val localResponseEngine: ShaynLocalResponseEngine = ShaynLocalResponseEngine(memory),
+    private val translator: ApertiumTranslator = ApertiumTranslator()
 ) {
     suspend fun respond(task: ShaynTask): ShaynCoreResult {
         val prompt = task.prompt.trim()
@@ -126,22 +125,18 @@ class ShaynCore(
             )
         }
 
-        val effectivePrompt = searchExecution.prompt
-        val result: ComputeResult = gateway.complete(
-            ComputeRequest(
-                prompt = effectivePrompt,
-                history = enrichedHistory,
-                sensitive = task.sensitive,
-                maxTokens = plan.maxTokens
-            )
+        val localStarted = System.currentTimeMillis()
+        val localText = localResponseEngine.respond(
+            prompt = prompt,
+            history = enrichedHistory,
+            plan = plan
         )
-
-        val verified = verifier.verify(prompt, result.text)
+        val verified = verifier.verify(prompt, localText)
 
         return ShaynCoreResult(
             text = verified,
-            backendId = "${routeHint.name.lowercase()}:${result.backendId}",
-            latencyMs = result.latencyMs,
+            backendId = "local:core",
+            latencyMs = System.currentTimeMillis() - localStarted,
             imageUrls = imageUrls,
             chartTitle = chartTitle,
             chartPoints = chartPoints,
@@ -163,7 +158,7 @@ class ShaynCore(
             return "برای «$query» نتیجه قابل استفاده‌ای از موتور جستجوی شاین دریافت نشد."
         }
 
-        val cleanEvidence = lines.joinToString("\\n") { line ->
+        val cleanEvidence = lines.joinToString("\n") { line ->
             val body = line.removePrefix("- ")
             val parts = body.split(" | ")
             when {
@@ -172,32 +167,16 @@ class ShaynCore(
             }
         }
 
-        return try {
-            val translated = gateway.complete(
-                ComputeRequest(
-                    prompt = """
-                        متن زیر نتیجه جستجوی خبری شاین است.
-                        آن را به فارسی روان و طبیعی ترجمه و بازنویسی کن.
-                        تمام واژه‌ها، عنوان‌ها و جمله‌های انگلیسی را به فارسی ترجمه کن.
-                        نام اشخاص، شرکت‌ها و مکان‌ها را در صورت نیاز به صورت آوانویسی فارسی بنویس.
-                        هیچ URL، نام دامنه، نام منبع، برچسب منبع، عبارت انگلیسی یا توضیح درباره ترجمه را در پاسخ نیاور.
-                        فقط متن نهایی خبر را بده.
-
-                        پرسش کاربر: $query
-
-                        نتایج:
-                        $cleanEvidence
-                    """.trimIndent(),
-                    history = emptyList(),
-                    sensitive = false,
-                    maxTokens = 1800
-                )
-            )
-            translated.text.trim().ifBlank {
-                "برای «$query» نتیجه قابل استفاده‌ای از موتور جستجوی شاین دریافت نشد."
+        val translated = cleanEvidence.lines().map { line ->
+            if (Regex("[A-Za-z]").containsMatchIn(line)) {
+                translator.translateEnglishToPersian(line)
+            } else {
+                line
             }
-        } catch (_: Throwable) {
-            "برای «$query» نتیجه پیدا شد، اما ترجمه فارسی آن در حال حاضر در دسترس نیست."
+        }.joinToString("\n")
+
+        return translated.ifBlank {
+            "برای «$query» نتیجه قابل استفاده‌ای از موتور جستجوی شاین دریافت نشد."
         }
     }
     private suspend fun retrieveSearchEvidence(prompt: String, nativeContext: String, planInstruction: String): SearchExecutionResult {

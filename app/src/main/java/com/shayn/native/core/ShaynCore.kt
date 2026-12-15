@@ -51,14 +51,6 @@ class ShaynCore(
         require(prompt.isNotEmpty()) { "پیام خالی است." }
 
         memory.rememberFrom(prompt)
-        fastRouter.resolve(prompt)?.let { fast ->
-            return ShaynCoreResult(
-                text = fast.text,
-                backendId = "fast:${fast.kind}",
-                latencyMs = 0L
-            )
-        }
-
         val selected = context.select(task.history, prompt)
         val plan = reasoning.plan(prompt)
         val nativePlan = nativeIntelligence.plan(prompt)

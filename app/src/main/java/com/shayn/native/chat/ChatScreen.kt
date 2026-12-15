@@ -189,10 +189,30 @@ private fun MessageBubble(
     val isShayn = !m.fromUser && !m.pending
     val selected = isShayn && selectedShaynMessageId == m.id
 
+    if (!isShayn) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End
+        ) {
+            Surface(
+                modifier = Modifier.widthIn(max = 330.dp),
+                shape = RoundedCornerShape(18.dp),
+                color = MaterialTheme.colorScheme.primaryContainer,
+                tonalElevation = 1.dp
+            ) {
+                Text(
+                    text = m.text,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                )
+            }
+        }
+        return
+    }
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(enabled = isShayn) {
+            .clickable {
                 onSelectShaynMessage(if (selected) null else m.id)
             },
         horizontalAlignment = Alignment.Start

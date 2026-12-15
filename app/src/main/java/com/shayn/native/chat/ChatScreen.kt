@@ -3,6 +3,7 @@ import android.content.Intent
 import coil.compose.AsyncImage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.lazy.*
@@ -40,7 +41,7 @@ fun ChatScreen(
     val list = rememberLazyListState()
     val visibleMessages = remember(state.messages) { state.messages.filterNot { it.pending } }
     val lastUserMessageId = visibleMessages.lastOrNull { it.fromUser }?.id
-    var selectedShaynMessageId by remember { mutableStateOf<String?>(null) }
+    var selectedShaynMessageId by remember { mutableStateOf<Long?>(null) }
 
     LaunchedEffect(lastUserMessageId, visibleMessages.size) {
         val targetId = lastUserMessageId ?: return@LaunchedEffect
@@ -181,8 +182,8 @@ fun ChatScreen(
 @Composable
 private fun MessageBubble(
     m: ChatMessage,
-    selectedShaynMessageId: String?,
-    onSelectShaynMessage: (String?) -> Unit
+    selectedShaynMessageId: Long?,
+    onSelectShaynMessage: (Long?) -> Unit
 ) {
     val context = LocalContext.current
     val isShayn = !m.fromUser && !m.pending

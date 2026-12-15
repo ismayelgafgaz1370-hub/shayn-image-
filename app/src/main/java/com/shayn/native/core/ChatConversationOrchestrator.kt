@@ -25,7 +25,7 @@ class ChatConversationOrchestrator(
         if (normalized.isBlank()) return "بگو؛ گوش می‌دم."
 
         val selected = context.select(history, prompt)
-        val state = ConversationState.from(selected, normalized, memory)
+        val state = ConversationState.from(selected, normalized, prompt, memory)
 
         // Specialized deterministic paths are selected only after context inspection.
         fastRouter.resolve(prompt)
@@ -153,13 +153,14 @@ class ChatConversationOrchestrator(
             fun from(
                 selected: List<ContextMessage>,
                 normalized: String,
+                originalPrompt: String,
                 memory: ShaynMemoryStore
             ): ConversationState {
                 val lastAssistant = selected.lastOrNull { !it.fromUser }?.text.orEmpty()
                 val lastUser = selected.lastOrNull { it.fromUser }?.text.orEmpty()
                 val name = Regex("نام کاربر:\\s*(.+)").find(memory.context())
                     ?.groupValues?.getOrNull(1)?.trim().orEmpty()
-                val questionMark = normalized.endsWith("?") || normalized.endsWith("؟")
+                val questionMark = originalPrompt.trim().endsWith("?") || originalPrompt.trim().endsWith("؟")
                 val nameQuestion = normalized.contains("اسم من") || normalized.contains("نام من")
                 val capabilityQuestion = normalized.contains("چه کار") &&
                     (normalized.contains("بلدی") || normalized.contains("میتونی") || normalized.contains("می تونی"))
@@ -204,8 +205,7 @@ class ChatConversationOrchestrator(
                 t.contains("چه کارهایی") &&
                     (t.contains("بلدی") || t.contains("میتونی") || t.contains("می تونی"))
 
-            private fun isFeeling(t: String) =
-                t.contains("چطوری") || t.contains("حالت چطوره") || t == "خوبی"
+            private fun isFeeling(t: String) =\n                t == "چطوری" || t == "حالت چطوره" || t == "خوبی" ||\n                    t == "تو چطوری" || t == "حالت خوبه"
 
             private fun isAcknowledgement(t: String) =
                 listOf("متوجه شدم", "فهمیدم", "گرفتم", "باشه فهمیدم", "اوکی فهمیدم", "درست شد", "حله")
@@ -228,7 +228,7 @@ class ChatConversationOrchestrator(
                 t.startsWith("پس ") || t.startsWith("یعنی ") || t.startsWith("منظورم ") ||
                     t.startsWith("همون ") || t.startsWith("این ") || t.startsWith("اون ")
 
-            private fun isCasual(t: String) = t.length <= 24 && !isQuestion(t, false)
+            private fun isCasual(t: String) =\n                t in setOf("باشه", "اوکی", "خوبه", "عالیه", "حله", "آره", "اره", "نه", "بله")
         }
     }
 }

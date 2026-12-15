@@ -41,7 +41,6 @@ class ShaynCore(
     private val searchEngine: IndependentSearchEngine = IndependentSearchEngine(),
     private val searchIntent: SearchIntentDetector = SearchIntentDetector(),
     private val fastRouter: FastResponseRouter = FastResponseRouter(memory),
-    private val toolRouter: ShaynToolRouter = ShaynToolRouter(searchIntent),
     private val executionPolicy: ShaynExecutionPolicy = ShaynExecutionPolicy(),
     private val nativeIntelligence: ShaynNativeIntelligence = ShaynNativeIntelligence(),
     private val localResponseEngine: ShaynLocalResponseEngine = ShaynLocalResponseEngine(memory),
@@ -52,8 +51,6 @@ class ShaynCore(
         require(prompt.isNotEmpty()) { "پیام خالی است." }
 
         memory.rememberFrom(prompt)
-        val routeHint = toolRouter.route(prompt, false)
-
         fastRouter.resolve(prompt)?.let { fast ->
             return ShaynCoreResult(
                 text = fast.text,

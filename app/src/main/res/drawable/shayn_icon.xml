@@ -1,7 +1,23 @@
-<!-- Shayn launcher icon based on the provided star artwork. -->
 <?xml version="1.0" encoding="utf-8"?>
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@drawable/shayn_icon_background"/>
-    <item android:left="8dp" android:top="8dp" android:right="8dp" android:bottom="8dp"
-        android:drawable="@drawable/shayn_icon_foreground"/>
-</layer-list>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="#03101F"
+        android:pathData="M14,2 L94,2 Q106,2 106,14 L106,94 Q106,106 94,106 L14,106 Q2,106 2,94 L2,14 Q2,2 14,2 Z"/>
+    <path android:fillColor="#00CFCF" android:fillAlpha="0.35"
+        android:pathData="M14,4 L94,4 Q104,4 104,14 L104,94 Q104,104 94,104 L14,104 Q4,104 4,94 L4,14 Q4,4 14,4 Z"/>
+    <path android:fillColor="#00E8E8"
+        android:pathData="M54,11 C57,36 60,45 97,54 C60,63 57,72 54,97 C51,72 48,63 11,54 C48,45 51,36 54,11 Z"/>
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M54,24 C56,43 58,49 84,54 C58,59 56,65 54,84 C52,65 50,59 24,54 C50,49 52,43 54,24 Z"/>
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M24,19 C25.5,26 27,28 34,30 C27,32 25.5,34 24,41 C22.5,34 21,32 14,30 C21,28 22.5,26 24,19 Z"/>
+    <path android:fillColor="#9CFFFF"
+        android:pathData="M82,29 C83,34 84,36 89,37 C84,38 83,40 82,45 C81,40 80,38 75,37 C80,36 81,34 82,29 Z"/>
+    <path android:fillColor="#9CFFFF"
+        android:pathData="M82,75 C83.5,82 85,84 92,86 C85,88 83.5,90 82,97 C80.5,90 79,88 72,86 C79,84 80.5,82 82,75 Z"/>
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M66,77 C67,81 68,83 72,84 C68,85 67,87 66,91 C65,87 64,85 60,84 C64,83 65,81 66,77 Z"/>
+</vector>

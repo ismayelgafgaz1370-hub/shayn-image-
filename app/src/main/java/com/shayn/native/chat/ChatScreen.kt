@@ -40,6 +40,7 @@ fun ChatScreen(
     val list = rememberLazyListState()
     val visibleMessages = remember(state.messages) { state.messages.filterNot { it.pending } }
     val lastUserMessageId = visibleMessages.lastOrNull { it.fromUser }?.id
+    var selectedShaynMessageId by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(lastUserMessageId, visibleMessages.size) {
         val targetId = lastUserMessageId ?: return@LaunchedEffect
@@ -74,7 +75,7 @@ fun ChatScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     contentPadding = PaddingValues(top = 16.dp, bottom = 16.dp)
                 ) {
-                    items(visibleMessages, key = { it.id }) { MessageBubble(it) }
+                    items(visibleMessages, key = { it.id }) { message -> MessageBubble(message, selectedShaynMessageId, { selectedShaynMessageId = it }) }
                 }
             }
         }
@@ -178,87 +179,85 @@ fun ChatScreen(
 }
 
 @Composable
-private fun MessageBubble(m: ChatMessage) {
+private fun MessageBubble(
+    m: ChatMessage,
+    selectedShaynMessageId: String?,
+    onSelectShaynMessage: (String?) -> Unit
+) {
     val context = LocalContext.current
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = if (m.fromUser) Arrangement.Start else Arrangement.End) {
-        Column(
-            modifier = Modifier.widthIn(max = 330.dp),
-            horizontalAlignment = if (m.fromUser) Alignment.Start else Alignment.End
-        ) {
-            Box(
-                Modifier
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(if (m.fromUser) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant)
-                    .padding(16.dp, 11.dp)
-            ) { Text(m.text) }
+    val isShayn = !m.fromUser && !m.pending
+    val selected = isShayn && selectedShaynMessageId == m.id
 
-            if (!m.fromUser && !m.pending && m.chartPoints.size >= 2) {
-                Spacer(Modifier.height(10.dp))
-                PriceChart(title = m.chartTitle ?: "نمودار تغییرات قیمت", points = m.chartPoints)
-            }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(enabled = isShayn) {
+                onSelectShaynMessage(if (selected) null else m.id)
+            },
+        horizontalAlignment = Alignment.Start
+    ) {
+        Text(
+            text = m.text,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp)
+        )
 
-            if (!m.fromUser && !m.pending && m.imageUrls.isNotEmpty()) {
-                Spacer(Modifier.height(8.dp))
-                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.End) {
-                    m.imageUrls.forEach { url ->
-                        AsyncImage(model = url, contentDescription = "تصویر نتیجه جستجو", modifier = Modifier.fillMaxWidth().heightIn(max = 220.dp).clip(RoundedCornerShape(14.dp)))
-                    }
+        if (isShayn && m.chartPoints.size >= 2) {
+            Spacer(Modifier.height(10.dp))
+            PriceChart(title = m.chartTitle ?: "نمودار تغییرات قیمت", points = m.chartPoints)
+        }
+
+        if (isShayn && m.imageUrls.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                m.imageUrls.forEach { url ->
+                    AsyncImage(
+                        model = url,
+                        contentDescription = "تصویر نتیجه جستجو",
+                        modifier = Modifier.fillMaxWidth().heightIn(max = 220.dp).clip(RoundedCornerShape(14.dp))
+                    )
                 }
             }
+        }
 
-            if (!m.fromUser && !m.pending && m.sources.isNotEmpty()) {
-                Spacer(Modifier.height(8.dp))
-                Column(
-                    Modifier.fillMaxWidth().padding(start = 4.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    Text("منابع", style = MaterialTheme.typography.labelMedium)
-                    m.sources.forEach { source ->
-                        TextButton(
-                            onClick = {
-                                runCatching {
-                                    context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(source.url)))
-                                }
+        if (isShayn && m.sources.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            Column(Modifier.fillMaxWidth().padding(start = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("منابع", style = MaterialTheme.typography.labelMedium)
+                m.sources.forEach { source ->
+                    TextButton(
+                        onClick = {
+                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(source.url))) }
+                        },
+                        contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp)
+                    ) { Text(source.name, style = MaterialTheme.typography.labelSmall) }
+                }
+            }
+        }
+
+        if (selected) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = 2.dp),
+                horizontalArrangement = Arrangement.Start
+            ) {
+                IconButton(
+                    onClick = {
+                        val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("پیام شاین", m.text))
+                    },
+                    modifier = Modifier.size(30.dp)
+                ) { Icon(Icons.Default.ContentCopy, "کپی", modifier = Modifier.size(17.dp)) }
+                IconButton(
+                    onClick = {
+                        context.startActivity(Intent.createChooser(
+                            Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_TEXT, m.text)
                             },
-                            contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp)
-                        ) {
-                            Text(source.name, style = MaterialTheme.typography.labelSmall)
-                        }
-                    }
-                }
-            }
-
-            if (!m.fromUser && !m.pending) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = 2.dp),
-                    horizontalArrangement = Arrangement.Start
-                ) {
-                    IconButton(
-                        onClick = {
-                            val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("پیام شاین", m.text))
-                        },
-                        modifier = Modifier.size(30.dp)
-                    ) {
-                        Icon(Icons.Default.ContentCopy, "کپی", modifier = Modifier.size(17.dp))
-                    }
-                    IconButton(
-                        onClick = {
-                            context.startActivity(
-                                Intent.createChooser(
-                                    Intent(Intent.ACTION_SEND).apply {
-                                        type = "text/plain"
-                                        putExtra(Intent.EXTRA_TEXT, m.text)
-                                    },
-                                    "اشتراک‌گذاری پیام"
-                                )
-                            )
-                        },
-                        modifier = Modifier.size(30.dp)
-                    ) {
-                        Icon(Icons.Default.Share, "اشتراک‌گذاری", modifier = Modifier.size(17.dp))
-                    }
-                }
+                            "اشتراک‌گذاری پیام"
+                        ))
+                    },
+                    modifier = Modifier.size(30.dp)
+                ) { Icon(Icons.Default.Share, "اشتراک‌گذاری", modifier = Modifier.size(17.dp)) }
             }
         }
     }

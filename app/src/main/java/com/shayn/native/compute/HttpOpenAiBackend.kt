@@ -40,6 +40,10 @@ open class HttpOpenAiBackend(
         val body = JSONObject().apply {
             put("model", node.model ?: "default")
             put("messages", JSONArray().apply {
+                put(JSONObject().apply {
+                    put("role", "system")
+                    put("content", "تو شاین هستی؛ یک دستیار فارسی‌زبان طبیعی، دقیق و محاوره‌ای. پاسخ را مستقیم به پرسش کاربر بده، زمینه مکالمه را حفظ کن، از تکرار بی‌دلیل خودداری کن، و اگر پاسخ را نمی‌دانی حدس نزن. متن را تا حد ممکن روان و فارسی نگه دار.")
+                })
                 request.history.forEach { (fromUser, text) ->
                     put(JSONObject().apply {
                         put("role", if (fromUser) "user" else "assistant")

@@ -197,7 +197,7 @@ private fun MessageBubble(
             Surface(
                 modifier = Modifier.widthIn(max = 330.dp),
                 shape = RoundedCornerShape(18.dp),
-                color = MaterialTheme.colorScheme.primaryContainer,
+                color = MaterialTheme.colorScheme.primary,
                 tonalElevation = 1.dp
             ) {
                 Text(

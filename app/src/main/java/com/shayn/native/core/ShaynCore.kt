@@ -145,7 +145,7 @@ class ShaynCore(
             imageUrls = imageUrls,
             chartTitle = chartTitle,
             chartPoints = chartPoints,
-            sources = sources
+            sources = emptyList()
         )
     }
     private suspend fun formatDirectSearchResponse(

@@ -19,6 +19,7 @@ class ShaynLocalResponseEngine(
 
         val selected = context.select(history, prompt)
         val normalized = normalize(prompt)
+        val hasQuestionMark = prompt.trim().let { it.endsWith("?") || it.endsWith("؟") }
 
         if (isIdentityQuestion(normalized)) {
             return "من شاین هستم؛ دستیار خودت. می‌تونم با تکیه بر قابلیت‌های داخلی، حافظه، محاسبات و جست‌وجوی اینترنت کمکت کنم."
@@ -32,14 +33,22 @@ class ShaynLocalResponseEngine(
             return "خوبم و آماده‌ام. بگو از کجا شروع کنیم."
         }
 
+        if (isAcknowledgement(normalized)) {
+            return "خوبه. متوجه شدم. ادامه بده؛ همین زمینه رو در مکالمه نگه می‌دارم و از همون‌جا پیش می‌ریم."
+        }
+
         if (isFollowUp(normalized) && selected.isNotEmpty()) {
             return "بله، متوجه ادامه‌ی صحبتت شدم. بر اساس همین زمینه پیش می‌ریم؛ اگر منظورت بخش خاصی از صحبت قبلیه، همون رو بگو."
         }
 
-        if (isQuestion(normalized)) {
+        if (isQuestion(normalized, hasQuestionMark)) {
             return when {
-                plan.thinking -> "سؤالت رو گرفتم. برای پاسخ دقیق باید آن را از نظر منطقی و شواهد بررسی کنم. در هسته فعلی شاین اطلاعات کافی برای پاسخ قطعی به این سؤال ذخیره نشده، بنابراین حدس نمی‌زنم."
-                else -> "سؤالت رو گرفتم. برای این مورد در دانش داخلی فعلی شاین اطلاعات کافی ندارم و نمی‌خوام حدس بزنم."
+                plan.thinking && selected.isNotEmpty() ->
+                    "سؤالت رو گرفتم و زمینه‌ی صحبت قبلی رو هم در نظر گرفتم. در هسته فعلی شاین اطلاعات کافی برای پاسخ قطعی به این سؤال ذخیره نشده، بنابراین حدس نمی‌زنم."
+                plan.thinking ->
+                    "سؤالت رو گرفتم. برای پاسخ دقیق باید آن را از نظر منطقی و شواهد بررسی کنم. در هسته فعلی شاین اطلاعات کافی برای پاسخ قطعی به این سؤال ذخیره نشده، بنابراین حدس نمی‌زنم."
+                else ->
+                    "سؤالت رو گرفتم. برای این مورد در دانش داخلی فعلی شاین اطلاعات کافی ندارم و نمی‌خوام حدس بزنم."
             }
         }
 
@@ -67,20 +76,41 @@ class ShaynLocalResponseEngine(
             text.contains("شاین کیه")
 
     private fun isHelpRequest(text: String): Boolean =
-        text == "کمک" || text.startsWith("کمکم کن") || text.startsWith("راهنمایی کن")
+        text == "کمک" || text.startsWith("کمکم کن") || text.startsWith("راهنمایی کن") ||
+            text.contains("کمک لازم دارم") || text.contains("کمک میخوام") ||
+            text.contains("کمک می‌خوام")
 
     private fun isFeelingQuestion(text: String): Boolean =
-        text.contains("چطوری") || text.contains("حالت چطوره") || text.contains("خوبی")
+        text.contains("چطوری") || text.contains("حالت چطوره") || text.contains("خوبی") ||
+            (text.contains("چه خبر") && text.length < 30)
+
+    private fun isAcknowledgement(text: String): Boolean {
+        if (text.isBlank()) return false
+
+        val starts = listOf(
+            "متوجه شدم", "فهمیدم", "گرفتم", "باشه فهمیدم", "باشه متوجه شدم",
+            "درست شد", "اوکی فهمیدم", "حله", "حله فهمیدم"
+        )
+        if (starts.any { text == it || text.startsWith("$it ") }) return true
+
+        val continuation = listOf(
+            "ادامه بده", "ادامه بدیم", "بریم ادامه", "بریم جلو", "پیش بریم",
+            "همین رو ادامه", "از همین جا", "از همین‌جا", "بزن بریم"
+        )
+        return continuation.any { text == it || text.startsWith("$it ") }
+    }
 
     private fun isFollowUp(text: String): Boolean =
-        text in setOf("خب", "بعدش", "ادامه بده", "پس چی", "یعنی چی", "درسته") ||
-            text.startsWith("خب ") || text.startsWith("پس ")
+        text in setOf("خب", "بعدش", "پس چی", "یعنی چی", "درسته", "حالا چی") ||
+            text.startsWith("خب ") || text.startsWith("پس ") || text.startsWith("حالا ")
 
-    private fun isQuestion(text: String): Boolean =
-        text.endsWith("?") || text.endsWith("؟") ||
+    private fun isQuestion(text: String, hasQuestionMark: Boolean): Boolean =
+        hasQuestionMark ||
             text.startsWith("چی ") || text.startsWith("چطور ") ||
             text.startsWith("چگونه ") || text.startsWith("چرا ") ||
             text.startsWith("آیا ") || text.startsWith("کدام ") ||
             text.startsWith("کدوم ") || text.startsWith("چقدر ") ||
-            text.startsWith("چند ") || text.startsWith("کی ")
+            text.startsWith("چند ") || text.startsWith("کی ") ||
+            text.startsWith("میشه ") || text.startsWith("میتونی ") ||
+            text.startsWith("می‌تونی ") || text.startsWith("آیا میشه ")
 }

@@ -4,8 +4,6 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.shayn.app.compute.AIsHomeBackend
-import com.shayn.app.compute.ShaynComputeGateway
 import com.shayn.app.core.ShaynCore
 import com.shayn.app.core.ShaynTask
 import com.shayn.app.llm.ConversationContext
@@ -145,25 +143,8 @@ class ChatViewModel(context: Context) {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
-    private val aisHomeKey: String?
-        get() = appContext.getSharedPreferences("shayn_compute", Context.MODE_PRIVATE)
-            .getString("aisathome_api_key", null)
-
-    private val computeGateway: ShaynComputeGateway by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
-        ShaynComputeGateway(
-            externalBackends = listOf(
-                AIsHomeBackend(
-                    endpoint = "https://api.aisathome.org/v1",
-                    model = "deep",
-                    apiKey = aisHomeKey
-                )
-            )
-        )
-    }
-
     private val core: ShaynCore by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
         ShaynCore(
-            gateway = computeGateway,
             memory = ShaynMemoryStore(appContext),
             context = ConversationContext(),
             reasoning = ReasoningRouter(),

@@ -178,7 +178,7 @@ class ShaynCore(
                     .replace("‌", " ")
                     .lowercase()
                     .replace(Regex("[!?؟.,،؛:]+"), " ")
-                    .replace(Regex("\s+"), " ")
+                    .replace(Regex("\\s+"), " ")
                     .trim()
                 val genericNews = normalized == "اخبار" ||
                     normalized == "خبر" ||

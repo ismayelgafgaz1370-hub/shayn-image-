@@ -108,12 +108,27 @@ class ShaynCore(
             )
         }
 
-        val effectivePrompt = searchExecution.prompt
         val imageUrls = searchExecution.imageUrls
         val chartTitle = searchExecution.chartTitle
         val chartPoints = searchExecution.chartPoints
         val sources = searchExecution.sources
 
+        // Search requests go directly from the user to Shayn's independent search engine.
+        // They do not pass through an LLM/backend first.
+        if (searchIntent.mode(prompt) != SearchMode.NONE) {
+            val directText = formatDirectSearchResponse(prompt, searchExecution.prompt, sources)
+            return ShaynCoreResult(
+                text = directText,
+                backendId = "search:independent",
+                latencyMs = 0L,
+                imageUrls = imageUrls,
+                chartTitle = chartTitle,
+                chartPoints = chartPoints,
+                sources = sources
+            )
+        }
+
+        val effectivePrompt = searchExecution.prompt
         val result: ComputeResult = gateway.complete(
             ComputeRequest(
                 prompt = effectivePrompt,
@@ -135,6 +150,32 @@ class ShaynCore(
             sources = sources
         )
     }
+    private fun formatDirectSearchResponse(
+        query: String,
+        searchPrompt: String,
+        sources: List<Pair<String, String>>
+    ): String {
+        if (sources.isEmpty()) {
+            return "برای «$query» نتیجه قابل استفاده‌ای از موتور جستجوی شاین دریافت نشد."
+        }
+
+        val lines = searchPrompt
+            .substringAfter("نتایج جستجو:\n", "")
+            .lines()
+            .map { it.trim() }
+            .filter { it.startsWith("- ") }
+            .take(8)
+
+        if (lines.isEmpty()) {
+            return "برای «$query» نتیجه قابل استفاده‌ای از موتور جستجوی شاین دریافت نشد."
+        }
+
+        return buildString {
+            appendLine("نتایج جستجو برای «$query»:")
+            lines.forEach { appendLine(it) }
+        }.trim()
+    }
+
     private suspend fun retrieveSearchEvidence(prompt: String, nativeContext: String, planInstruction: String): SearchExecutionResult {
         var report = searchEngine.search(prompt)
         var toolCalls = 1

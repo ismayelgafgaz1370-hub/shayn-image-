@@ -111,12 +111,10 @@ class ShaynCore(
         val imageUrls = searchExecution.imageUrls
         val chartTitle = searchExecution.chartTitle
         val chartPoints = searchExecution.chartPoints
-        val sources = searchExecution.sources
-
         // Search requests go directly from the user to Shayn's independent search engine.
-        // They do not pass through an LLM/backend first.
+        // Translation is applied only after retrieval so the search path itself stays direct.
         if (searchIntent.mode(prompt) != SearchMode.NONE) {
-            val directText = formatDirectSearchResponse(prompt, searchExecution.prompt, sources)
+            val directText = formatDirectSearchResponse(prompt, searchExecution.prompt)
             return ShaynCoreResult(
                 text = directText,
                 backendId = "search:independent",
@@ -124,7 +122,7 @@ class ShaynCore(
                 imageUrls = imageUrls,
                 chartTitle = chartTitle,
                 chartPoints = chartPoints,
-                sources = sources
+                sources = emptyList()
             )
         }
 
@@ -150,17 +148,12 @@ class ShaynCore(
             sources = sources
         )
     }
-    private fun formatDirectSearchResponse(
+    private suspend fun formatDirectSearchResponse(
         query: String,
-        searchPrompt: String,
-        sources: List<Pair<String, String>>
+        searchPrompt: String
     ): String {
-        if (sources.isEmpty()) {
-            return "برای «$query» نتیجه قابل استفاده‌ای از موتور جستجوی شاین دریافت نشد."
-        }
-
         val lines = searchPrompt
-            .substringAfter("نتایج جستجو:\n", "")
+            .substringAfter("نتایج جستجو:\\n", "")
             .lines()
             .map { it.trim() }
             .filter { it.startsWith("- ") }
@@ -170,12 +163,43 @@ class ShaynCore(
             return "برای «$query» نتیجه قابل استفاده‌ای از موتور جستجوی شاین دریافت نشد."
         }
 
-        return buildString {
-            appendLine("نتایج جستجو برای «$query»:")
-            lines.forEach { appendLine(it) }
-        }.trim()
-    }
+        val cleanEvidence = lines.joinToString("\\n") { line ->
+            val body = line.removePrefix("- ")
+            val parts = body.split(" | ")
+            when {
+                parts.size >= 3 -> "- ${parts[0]}\\n  ${parts.drop(2).joinToString(" | ")}"
+                else -> "- $body"
+            }
+        }
 
+        return try {
+            val translated = gateway.complete(
+                ComputeRequest(
+                    prompt = """
+                        متن زیر نتیجه جستجوی خبری شاین است.
+                        آن را به فارسی روان و طبیعی ترجمه و بازنویسی کن.
+                        تمام واژه‌ها، عنوان‌ها و جمله‌های انگلیسی را به فارسی ترجمه کن.
+                        نام اشخاص، شرکت‌ها و مکان‌ها را در صورت نیاز به صورت آوانویسی فارسی بنویس.
+                        هیچ URL، نام دامنه، نام منبع، برچسب منبع، عبارت انگلیسی یا توضیح درباره ترجمه را در پاسخ نیاور.
+                        فقط متن نهایی خبر را بده.
+
+                        پرسش کاربر: $query
+
+                        نتایج:
+                        $cleanEvidence
+                    """.trimIndent(),
+                    history = emptyList(),
+                    sensitive = false,
+                    maxTokens = 1800
+                )
+            )
+            translated.text.trim().ifBlank {
+                "برای «$query» نتیجه قابل استفاده‌ای از موتور جستجوی شاین دریافت نشد."
+            }
+        } catch (_: Throwable) {
+            "برای «$query» نتیجه پیدا شد، اما ترجمه فارسی آن در حال حاضر در دسترس نیست."
+        }
+    }
     private suspend fun retrieveSearchEvidence(prompt: String, nativeContext: String, planInstruction: String): SearchExecutionResult {
         var report = searchEngine.search(prompt)
         var toolCalls = 1

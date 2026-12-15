@@ -205,7 +205,9 @@ class ChatConversationOrchestrator(
                 t.contains("چه کارهایی") &&
                     (t.contains("بلدی") || t.contains("میتونی") || t.contains("می تونی"))
 
-            private fun isFeeling(t: String) =\n                t == "چطوری" || t == "حالت چطوره" || t == "خوبی" ||\n                    t == "تو چطوری" || t == "حالت خوبه"
+            private fun isFeeling(t: String) =
+                t == "چطوری" || t == "حالت چطوره" || t == "خوبی" ||
+                    t == "تو چطوری" || t == "حالت خوبه"
 
             private fun isAcknowledgement(t: String) =
                 listOf("متوجه شدم", "فهمیدم", "گرفتم", "باشه فهمیدم", "اوکی فهمیدم", "درست شد", "حله")
@@ -228,7 +230,8 @@ class ChatConversationOrchestrator(
                 t.startsWith("پس ") || t.startsWith("یعنی ") || t.startsWith("منظورم ") ||
                     t.startsWith("همون ") || t.startsWith("این ") || t.startsWith("اون ")
 
-            private fun isCasual(t: String) =\n                t in setOf("باشه", "اوکی", "خوبه", "عالیه", "حله", "آره", "اره", "نه", "بله")
+            private fun isCasual(t: String) =
+                t in setOf("باشه", "اوکی", "خوبه", "عالیه", "حله", "آره", "اره", "نه", "بله")
         }
     }
 }

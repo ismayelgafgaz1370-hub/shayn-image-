@@ -177,7 +177,30 @@ class ShaynCore(
         }
     }
     private suspend fun retrieveSearchEvidence(prompt: String, nativeContext: String, planInstruction: String): SearchExecutionResult {
-        var report = searchEngine.search(prompt)
+        val mode = searchIntent.mode(prompt)
+        val retrievalQuery = when (mode) {
+            SearchMode.NEWS -> {
+                val normalized = prompt.trim()
+                    .replace("ي", "ی")
+                    .replace("ك", "ک")
+                    .replace("‌", " ")
+                    .lowercase()
+                    .replace(Regex("[!?؟.,،؛:]+"), " ")
+                    .replace(Regex("\s+"), " ")
+                    .trim()
+                val genericNews = normalized == "اخبار" ||
+                    normalized == "خبر" ||
+                    normalized == "اخبار چی میگه" ||
+                    normalized == "خبر چی میگه" ||
+                    normalized == "چه خبر" ||
+                    normalized == "چه خبرها" ||
+                    normalized == "خبرها چی میگن"
+                if (genericNews) "آخرین اخبار امروز" else prompt
+            }
+            else -> prompt
+        }
+
+        var report = searchEngine.search(retrievalQuery)
         var toolCalls = 1
 
         if (executionPolicy.shouldRetryRetrieval(
@@ -189,7 +212,7 @@ class ShaynCore(
             )
         ) {
             val retryQuery = when (searchIntent.mode(prompt)) {
-                SearchMode.NEWS -> "آخرین اخبار " + prompt
+                SearchMode.NEWS -> "آخرین اخبار " + retrievalQuery
                 SearchMode.LIVE_DATA -> "داده فعلی " + prompt
                 SearchMode.WEB -> "منبع رسمی " + prompt
                 SearchMode.NONE -> prompt

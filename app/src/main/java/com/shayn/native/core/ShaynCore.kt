@@ -159,7 +159,7 @@ class ShaynCore(
             val body = line.removePrefix("- ")
             val parts = body.split(" | ")
             when {
-                parts.size >= 3 -> "- ${parts[0]}\\n  ${parts.drop(2).joinToString(" | ")}"
+                parts.size >= 3 -> "- ${parts[0]}\n  ${parts.drop(2).joinToString(" | ")}"
                 else -> "- $body"
             }
         }

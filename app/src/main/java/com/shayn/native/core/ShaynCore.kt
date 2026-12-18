@@ -4,6 +4,7 @@ import com.shayn.app.llm.ConversationContext
 import com.shayn.app.llm.ResponseVerifier
 import com.shayn.app.llm.ReasoningRouter
 import com.shayn.app.llm.ShaynMemoryStore
+import com.shayn.app.llm.QuorionRemoteEngine
 import com.shayn.app.search.IndependentSearchEngine
 import com.shayn.app.search.SearchIntentDetector
 import com.shayn.app.search.SearchMode
@@ -35,6 +36,7 @@ data class ShaynCoreResult(
 
 class ShaynCore(
     private val memory: ShaynMemoryStore,
+    private val quorion: QuorionRemoteEngine,
     private val context: ConversationContext = ConversationContext(),
     private val reasoning: ReasoningRouter = ReasoningRouter(),
     private val verifier: ResponseVerifier = ResponseVerifier(),
@@ -114,18 +116,12 @@ class ShaynCore(
             )
         }
 
-        val localStarted = System.currentTimeMillis()
-        val localText = localResponseEngine.respond(
-            prompt = prompt,
-            history = enrichedHistory,
-            plan = plan
-        )
-        val verified = verifier.verify(prompt, localText)
-
+        val started = System.currentTimeMillis()
+        val quorionText = quorion.respond(prompt)
         return ShaynCoreResult(
-            text = verified,
-            backendId = "local:core",
-            latencyMs = System.currentTimeMillis() - localStarted,
+            text = quorionText,
+            backendId = "quorion:remote",
+            latencyMs = System.currentTimeMillis() - started,
             imageUrls = imageUrls,
             chartTitle = chartTitle,
             chartPoints = chartPoints,

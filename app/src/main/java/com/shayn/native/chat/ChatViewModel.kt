@@ -10,6 +10,7 @@ import com.shayn.app.llm.ConversationContext
 import com.shayn.app.llm.ReasoningRouter
 import com.shayn.app.llm.ResponseVerifier
 import com.shayn.app.llm.ShaynMemoryStore
+import com.shayn.app.llm.QuorionRemoteEngine
 import kotlinx.coroutines.*
 import org.json.JSONArray
 import org.json.JSONObject
@@ -20,6 +21,7 @@ class ChatViewModel(context: Context) {
     var selectedChatId by mutableStateOf("1"); private set
     private var nextId = 1L
     private val appContext = context.applicationContext
+    private val quorion = QuorionRemoteEngine(context)
     private val chatPrefs = appContext.getSharedPreferences("shayn_chat_history", Context.MODE_PRIVATE)
 
     init {
@@ -146,6 +148,7 @@ class ChatViewModel(context: Context) {
     private val core: ShaynCore by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
         ShaynCore(
             memory = ShaynMemoryStore(appContext),
+            quorion = quorion,
             context = ConversationContext(),
             reasoning = ReasoningRouter(),
             verifier = ResponseVerifier()
@@ -193,6 +196,7 @@ class ChatViewModel(context: Context) {
     }
 
     fun newChat() {
+        scope.launch { quorion.reset() }
         val id = ((chats.mapNotNull { it.id.toLongOrNull() }.maxOrNull() ?: 0L) + 1L).toString()
         val newSummary = ChatSummary(id, "گفتگوی جدید")
         chats = listOf(newSummary) + chats
@@ -203,6 +207,7 @@ class ChatViewModel(context: Context) {
 
     fun selectChat(id: String) {
         if (id == selectedChatId) return
+        scope.launch { quorion.reset() }
         selectedChatId = id
         val messages = loadMessages(id)
         nextId = (messages.maxOfOrNull { it.id } ?: 0L) + 1L

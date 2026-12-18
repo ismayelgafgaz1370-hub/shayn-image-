@@ -38,7 +38,7 @@ class QuorionRemoteEngine(context: Context) {
                 view.evaluateJavascript(
                     "(typeof window.quorionRespond === 'function') ? 'ready' : 'waiting'"
                 ) { result ->
-                    if (result == ""ready"") {
+                    if (result == "\"ready\"") {
                         ready = true
                         val waiters = readyWaiters.toList()
                         readyWaiters.clear()

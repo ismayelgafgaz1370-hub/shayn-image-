@@ -53,17 +53,8 @@ class ShaynCore(
         val prompt = task.prompt.trim()
         require(prompt.isNotEmpty()) { "پیام خالی است." }
 
-        // Resolve safe, deterministic conversational intents locally before bridging to Quorion.
-        // This prevents internal Shayn orchestration metadata from ever being exposed to the user.
-        fastRouter.resolve(prompt)?.let { fast ->
-            memory.rememberFrom(prompt)
-            return ShaynCoreResult(
-                text = fast.text,
-                backendId = "shayn:fast:${fast.kind}",
-                latencyMs = 0L
-            )
-        }
-
+        // Quorion is the single conversational brain. Local shortcut responders must
+        // never bypass it, otherwise context, reasoning and verification diverge.
         memory.rememberFrom(prompt)
         val selected = context.select(task.history, prompt)
         val plan = reasoning.plan(prompt)
@@ -123,7 +114,7 @@ class ShaynCore(
             return try {
                 val grounded = quorion.respondWithEvidence(prompt, searchExecution.prompt)
                 ShaynCoreResult(
-                    text = grounded,
+                    text = verifier.verify(prompt, grounded),
                     backendId = "quorion:grounded-shayn",
                     latencyMs = System.currentTimeMillis() - started,
                     imageUrls = imageUrls,
@@ -134,7 +125,7 @@ class ShaynCore(
             } catch (_: Throwable) {
                 val directText = formatDirectSearchResponse(prompt, searchExecution.prompt)
                 ShaynCoreResult(
-                    text = directText,
+                    text = verifier.verify(prompt, directText),
                     backendId = "search:independent:fallback",
                     latencyMs = System.currentTimeMillis() - started,
                     imageUrls = imageUrls,
@@ -172,7 +163,7 @@ class ShaynCore(
                     )
                 } catch (_: Throwable) {
                     ShaynCoreResult(
-                        text = quorionText.ifBlank { "برای این سؤال هنوز منبع قابل استفاده‌ای پیدا نکردم." },
+                        text = verifier.verify(prompt, quorionText.ifBlank { "برای این سؤال هنوز منبع قابل استفاده‌ای پیدا نکردم." }),
                         backendId = "quorion:remote",
                         latencyMs = System.currentTimeMillis() - started,
                         imageUrls = fallback.imageUrls,
@@ -185,7 +176,7 @@ class ShaynCore(
         }
 
         return ShaynCoreResult(
-            text = quorionText.ifBlank { "متأسفانه فعلاً نتونستم پاسخ قابل اعتمادی برای این سؤال پیدا کنم." },
+            text = verifier.verify(prompt, quorionText.ifBlank { "متأسفانه فعلاً نتونستم پاسخ قابل اعتمادی برای این سؤال پیدا کنم." }),
             backendId = "quorion:remote",
             latencyMs = System.currentTimeMillis() - started,
             imageUrls = imageUrls,

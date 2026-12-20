@@ -21,6 +21,7 @@ class QuorionRemoteEngine(context: Context) {
     private val webView: WebView = WebView(context)
     private var ready = false
     private val readyWaiters = mutableListOf<CancellableContinuation<Unit>>()
+    private val history = mutableListOf<Pair<String, String>>()
 
     init {
         configure()
@@ -36,7 +37,7 @@ class QuorionRemoteEngine(context: Context) {
         webView.webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView, url: String) {
                 view.evaluateJavascript(
-                    "(typeof window.quorionRespond === 'function') ? 'ready' : 'waiting'"
+                    "(typeof window.quorionRespondEx === 'function' || typeof window.quorionRespond === 'function') ? 'ready' : 'waiting'"
                 ) { result ->
                     if (result == "\"ready\"") {
                         ready = true
@@ -53,17 +54,28 @@ class QuorionRemoteEngine(context: Context) {
         awaitReady()
         suspendCancellableCoroutine { continuation ->
             val arg = org.json.JSONObject.quote(prompt)
-            webView.evaluateJavascript(
+            val historyJson = historyJson()
+            val js = if (isStructuredApiAvailable()) {
+                "window.quorionRespondEx($arg,$historyJson)"
+            } else {
                 "window.quorionRespond($arg)"
-            ) { raw ->
+            }
+            webView.evaluateJavascript(js) { raw ->
                 try {
                     val value = JSONTokener(raw).nextValue()
-                    val reply = value?.toString()?.trim().orEmpty()
+                    val reply = if (value is org.json.JSONObject) {
+                        value.optString("reply").trim()
+                    } else {
+                        value?.toString()?.trim().orEmpty()
+                    }
                     if (reply.isBlank()) {
                         continuation.resumeWithException(
                             IllegalStateException("Quorion returned an empty response")
                         )
                     } else {
+                        history += "user" to prompt
+                        history += "assistant" to reply
+                        trimHistory()
                         continuation.resume(reply)
                     }
                 } catch (e: Throwable) {
@@ -78,14 +90,27 @@ class QuorionRemoteEngine(context: Context) {
         suspendCancellableCoroutine { continuation ->
             val p = org.json.JSONObject.quote(prompt)
             val e = org.json.JSONObject.quote(evidence)
-            webView.evaluateJavascript(
+            val historyJson = historyJson()
+            val js = if (isStructuredApiAvailable()) {
+                "window.quorionRespondWithEvidenceEx($p,$e,$historyJson)"
+            } else {
                 "window.quorionRespondWithEvidence($p,$e)"
-            ) { raw ->
+            }
+            webView.evaluateJavascript(js) { raw ->
                 try {
                     val value = JSONTokener(raw).nextValue()
-                    val reply = value?.toString()?.trim().orEmpty()
+                    val reply = if (value is org.json.JSONObject) {
+                        value.optString("reply").trim()
+                    } else {
+                        value?.toString()?.trim().orEmpty()
+                    }
                     if (reply.isBlank()) continuation.resumeWithException(IllegalStateException("Quorion returned an empty grounded response"))
-                    else continuation.resume(reply)
+                    else {
+                        history += "user" to prompt
+                        history += "assistant" to reply
+                        trimHistory()
+                        continuation.resume(reply)
+                    }
                 } catch (e: Throwable) {
                     continuation.resumeWithException(e)
                 }
@@ -94,8 +119,29 @@ class QuorionRemoteEngine(context: Context) {
     }
 
     suspend fun reset() = withContext(Dispatchers.Main.immediate) {
+        history.clear()
         if (!ready) return@withContext
-        webView.evaluateJavascript("window.quorionReset()", null)
+        webView.evaluateJavascript(
+            "(typeof window.quorionReset === 'function') ? window.quorionReset() : true",
+            null
+        )
+    }
+
+    private fun isStructuredApiAvailable(): Boolean = ready
+
+    private fun historyJson(): String {
+        val array = org.json.JSONArray()
+        history.forEach { (role, text) ->
+            array.put(org.json.JSONObject().apply {
+                put("role", role)
+                put("text", text)
+            })
+        }
+        return array.toString()
+    }
+
+    private fun trimHistory() {
+        while (history.size > 20) history.removeAt(0)
     }
 
     private suspend fun awaitReady() {

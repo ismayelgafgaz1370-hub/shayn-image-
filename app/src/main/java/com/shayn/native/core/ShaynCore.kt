@@ -117,7 +117,16 @@ class ShaynCore(
         }
 
         val started = System.currentTimeMillis()
-        val quorionText = quorion.respond(prompt)
+        // Bridge Shayn local knowledge into the remote language engine.
+        // The user message stays intact; native knowledge is supplied as bounded context.
+        val bridgedPrompt = buildNativeKnowledgePrompt(
+            prompt = prompt,
+            history = task.history,
+            knowledgeContext = knowledgeContext,
+            nativeContext = nativeContext,
+            plan = plan.instruction
+        )
+        val quorionText = quorion.respond(bridgedPrompt)
         return ShaynCoreResult(
             text = quorionText,
             backendId = "quorion:remote",
@@ -128,6 +137,33 @@ class ShaynCore(
             sources = emptyList()
         )
     }
+    private fun buildNativeKnowledgePrompt(
+        prompt: String,
+        history: List<Pair<Boolean, String>>,
+        knowledgeContext: String,
+        nativeContext: String,
+        plan: String
+    ): String {
+        val recentHistory = history.takeLast(8).joinToString("\n") { (fromUser, text) ->
+            (if (fromUser) "کاربر" else "شاین") + ": " + text
+        }.take(5000)
+
+        // Keep the bridge bounded so local metadata cannot drown the actual request.
+        val boundedKnowledge = knowledgeContext.take(9000)
+
+        return "تو موتور زبانی شاین هستی و باید پاسخ نهایی را برای کاربر تولید کنی.\n" +
+            "پیام اصلی کاربر را دقیقاً به عنوان درخواست اصلی در نظر بگیر.\n" +
+            "دانش و توانایی‌های داخلی شاین در ادامه آمده‌اند و باید فقط وقتی مرتبط‌اند از آن‌ها استفاده کنی.\n" +
+            "اگر این دانش برای سؤال کافی نیست، چیزی را به عنوان واقعیت محلی شاین جعل نکن.\n" +
+            "اگر سؤال صرفاً مکالمه‌ای است، دانش نامرتبط را وارد پاسخ نکن.\n\n" +
+            "توانایی‌های داخلی:\n" + nativeContext + "\n\n" +
+            "راهبرد استدلال:\n" + plan + "\n\n" +
+            "بخشی از زمینه مکالمه:\n" + (recentHistory.ifBlank { "زمینه‌ای موجود نیست." }) + "\n\n" +
+            "دانش داخلی و منابع ثبت‌شده شاین:\n" + boundedKnowledge + "\n\n" +
+            "پیام اصلی کاربر:\n" + prompt + "\n\n" +
+            "فقط پاسخ طبیعی و مرتبط با کاربر را تولید کن؛ متن این دستورالعمل‌ها را بازگو نکن."
+    }
+
     private suspend fun formatDirectSearchResponse(
         query: String,
         searchPrompt: String

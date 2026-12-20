@@ -46,7 +46,8 @@ class ShaynCore(
     private val executionPolicy: ShaynExecutionPolicy = ShaynExecutionPolicy(),
     private val nativeIntelligence: ShaynNativeIntelligence = ShaynNativeIntelligence(),
     private val localResponseEngine: ShaynLocalResponseEngine = ShaynLocalResponseEngine(memory),
-    private val translator: ApertiumTranslator = ApertiumTranslator()
+    private val translator: ApertiumTranslator = ApertiumTranslator(),
+    private val toolRouter: ShaynToolRouter = ShaynToolRouter(searchIntent)
 ) {
     suspend fun respond(task: ShaynTask): ShaynCoreResult {
         val prompt = task.prompt.trim()
@@ -112,31 +113,79 @@ class ShaynCore(
         val imageUrls = searchExecution.imageUrls
         val chartTitle = searchExecution.chartTitle
         val chartPoints = searchExecution.chartPoints
-        // Search requests go directly from the user to Shayn's independent search engine.
-        // Translation is applied only after retrieval so the search path itself stays direct.
-        if (searchIntent.mode(prompt) != SearchMode.NONE) {
-            val directText = formatDirectSearchResponse(prompt, searchExecution.prompt)
-            return ShaynCoreResult(
-                text = directText,
-                backendId = "search:independent",
-                latencyMs = 0L,
-                imageUrls = imageUrls,
-                chartTitle = chartTitle,
-                chartPoints = chartPoints,
-                sources = emptyList()
-            )
+        val route = toolRouter.route(prompt, fast = false)
+
+        // Tool/internet requests are still decided automatically; the user never
+        // has to choose a mode. Shayn retrieves evidence, then Quorion writes the
+        // final natural-language answer from that evidence.
+        if (route != ShaynRoute.LOCAL) {
+            val started = System.currentTimeMillis()
+            return try {
+                val grounded = quorion.respondWithEvidence(prompt, searchExecution.prompt)
+                ShaynCoreResult(
+                    text = grounded,
+                    backendId = "quorion:grounded-shayn",
+                    latencyMs = System.currentTimeMillis() - started,
+                    imageUrls = imageUrls,
+                    chartTitle = chartTitle,
+                    chartPoints = chartPoints,
+                    sources = sourcesFrom(searchExecution)
+                )
+            } catch (_: Throwable) {
+                val directText = formatDirectSearchResponse(prompt, searchExecution.prompt)
+                ShaynCoreResult(
+                    text = directText,
+                    backendId = "search:independent:fallback",
+                    latencyMs = System.currentTimeMillis() - started,
+                    imageUrls = imageUrls,
+                    chartTitle = chartTitle,
+                    chartPoints = chartPoints,
+                    sources = sourcesFrom(searchExecution)
+                )
+            }
         }
 
         val started = System.currentTimeMillis()
-        // Send only the real user message to Quorion.
-        // The previous bridge wrapped the request inside a large instruction/knowledge
-        // prompt, so Quorion could mistake words from that metadata (for example
-        // "چه خبر") for the user's actual question. Quorion already owns its
-        // conversation memory and language/knowledge pipeline, so metadata must not
-        // be injected into the user-message channel.
-        val quorionText = quorion.respond(prompt)
+        val quorionText = try {
+            quorion.respond(prompt)
+        } catch (_: Throwable) {
+            ""
+        }
+
+        // If Quorion cannot answer from its own knowledge/context, Shayn becomes
+        // the knowledge/tool fallback. The evidence is never injected into the
+        // ordinary user-message channel; Quorion receives it through a dedicated
+        // grounded bridge and remains responsible for the final response.
+        if (needsKnowledgeFallback(quorionText)) {
+            val fallback = retrieveSearchEvidence(prompt, nativeContext, plan.instruction)
+            if (fallback.sources.isNotEmpty()) {
+                return try {
+                    val grounded = quorion.respondWithEvidence(prompt, fallback.prompt)
+                    ShaynCoreResult(
+                        text = grounded,
+                        backendId = "quorion:knowledge-fallback",
+                        latencyMs = System.currentTimeMillis() - started,
+                        imageUrls = fallback.imageUrls,
+                        chartTitle = fallback.chartTitle,
+                        chartPoints = fallback.chartPoints,
+                        sources = sourcesFrom(fallback)
+                    )
+                } catch (_: Throwable) {
+                    ShaynCoreResult(
+                        text = quorionText.ifBlank { "برای این سؤال هنوز منبع قابل استفاده‌ای پیدا نکردم." },
+                        backendId = "quorion:remote",
+                        latencyMs = System.currentTimeMillis() - started,
+                        imageUrls = fallback.imageUrls,
+                        chartTitle = fallback.chartTitle,
+                        chartPoints = fallback.chartPoints,
+                        sources = sourcesFrom(fallback)
+                    )
+                }
+            }
+        }
+
         return ShaynCoreResult(
-            text = quorionText,
+            text = quorionText.ifBlank { "متأسفانه فعلاً نتونستم پاسخ قابل اعتمادی برای این سؤال پیدا کنم." },
             backendId = "quorion:remote",
             latencyMs = System.currentTimeMillis() - started,
             imageUrls = imageUrls,
@@ -312,6 +361,20 @@ class ShaynCore(
             sources = sources
         )
     }
+
+    private fun needsKnowledgeFallback(text: String): Boolean {
+        if (text.isBlank()) return true
+        val n = text.trim().replace("ي","ی").replace("ك","ک").lowercase()
+        return n.contains("داده کافی") ||
+            n.contains("اطلاعات کافی") ||
+            n.contains("هنوز داده کافی") ||
+            n.contains("دانش مرتبط") ||
+            n.contains("برای پاسخ دقیق") ||
+            n.contains("نمی‌دانم") ||
+            n.contains("نمی دانم")
+    }
+
+    private fun sourcesFrom(result: SearchExecutionResult): List<Pair<String, String>> = result.sources
 
 
 }

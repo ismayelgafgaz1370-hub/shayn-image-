@@ -128,16 +128,13 @@ class ShaynCore(
         }
 
         val started = System.currentTimeMillis()
-        // Bridge Shayn local knowledge into the remote language engine.
-        // The user message stays intact; native knowledge is supplied as bounded context.
-        val bridgedPrompt = buildNativeKnowledgePrompt(
-            prompt = prompt,
-            history = task.history,
-            knowledgeContext = knowledgeContext,
-            nativeContext = nativeContext,
-            plan = plan.instruction
-        )
-        val quorionText = quorion.respond(bridgedPrompt)
+        // Send only the real user message to Quorion.
+        // The previous bridge wrapped the request inside a large instruction/knowledge
+        // prompt, so Quorion could mistake words from that metadata (for example
+        // "چه خبر") for the user's actual question. Quorion already owns its
+        // conversation memory and language/knowledge pipeline, so metadata must not
+        // be injected into the user-message channel.
+        val quorionText = quorion.respond(prompt)
         return ShaynCoreResult(
             text = quorionText,
             backendId = "quorion:remote",

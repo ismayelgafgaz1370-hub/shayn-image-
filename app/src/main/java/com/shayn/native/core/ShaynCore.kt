@@ -52,6 +52,17 @@ class ShaynCore(
         val prompt = task.prompt.trim()
         require(prompt.isNotEmpty()) { "پیام خالی است." }
 
+        // Resolve safe, deterministic conversational intents locally before bridging to Quorion.
+        // This prevents internal Shayn orchestration metadata from ever being exposed to the user.
+        fastRouter.resolve(prompt)?.let { fast ->
+            memory.rememberFrom(prompt)
+            return ShaynCoreResult(
+                text = fast.text,
+                backendId = "shayn:fast:${fast.kind}",
+                latencyMs = 0L
+            )
+        }
+
         memory.rememberFrom(prompt)
         val selected = context.select(task.history, prompt)
         val plan = reasoning.plan(prompt)

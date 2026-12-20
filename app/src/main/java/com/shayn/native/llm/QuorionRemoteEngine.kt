@@ -73,6 +73,26 @@ class QuorionRemoteEngine(context: Context) {
         }
     }
 
+    suspend fun respondWithEvidence(prompt: String, evidence: String): String = withContext(Dispatchers.Main.immediate) {
+        awaitReady()
+        suspendCancellableCoroutine { continuation ->
+            val p = org.json.JSONObject.quote(prompt)
+            val e = org.json.JSONObject.quote(evidence)
+            webView.evaluateJavascript(
+                "window.quorionRespondWithEvidence($p,$e)"
+            ) { raw ->
+                try {
+                    val value = JSONTokener(raw).nextValue()
+                    val reply = value?.toString()?.trim().orEmpty()
+                    if (reply.isBlank()) continuation.resumeWithException(IllegalStateException("Quorion returned an empty grounded response"))
+                    else continuation.resume(reply)
+                } catch (e: Throwable) {
+                    continuation.resumeWithException(e)
+                }
+            }
+        }
+    }
+
     suspend fun reset() = withContext(Dispatchers.Main.immediate) {
         if (!ready) return@withContext
         webView.evaluateJavascript("window.quorionReset()", null)

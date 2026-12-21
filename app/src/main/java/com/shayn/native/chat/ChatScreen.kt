@@ -241,16 +241,39 @@ private fun MessageBubble(
         }
 
         if (isShayn && m.sources.isNotEmpty()) {
-            Spacer(Modifier.height(8.dp))
-            Column(Modifier.fillMaxWidth().padding(start = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("منابع", style = MaterialTheme.typography.labelMedium)
-                m.sources.forEach { source ->
-                    TextButton(
-                        onClick = {
-                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(source.url))) }
-                        },
-                        contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp)
-                    ) { Text(source.name, style = MaterialTheme.typography.labelSmall) }
+            // Keep source details hidden by default. Show only a compact source
+            // indicator under the answer, and reveal the actual sources when the
+            // user taps the message, similar to the ChatGPT-style interaction.
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(start = 2.dp, top = 2.dp),
+                horizontalArrangement = Arrangement.Start
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Link,
+                    contentDescription = "این پاسخ منبع دارد",
+                    modifier = Modifier.size(18.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            if (selected) {
+                Column(
+                    Modifier.fillMaxWidth().padding(start = 4.dp, top = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text("منابع", style = MaterialTheme.typography.labelMedium)
+                    m.sources.forEach { source ->
+                        TextButton(
+                            onClick = {
+                                runCatching {
+                                    context.startActivity(
+                                        Intent(Intent.ACTION_VIEW, android.net.Uri.parse(source.url))
+                                    )
+                                }
+                            },
+                            contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp)
+                        ) { Text(source.name, style = MaterialTheme.typography.labelSmall) }
+                    }
                 }
             }
         }

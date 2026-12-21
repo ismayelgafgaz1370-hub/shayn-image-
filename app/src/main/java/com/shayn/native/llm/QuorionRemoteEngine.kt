@@ -20,6 +20,7 @@ class QuorionRemoteEngine(context: Context) {
 
     private val webView: WebView = WebView(context)
     private var ready = false
+    private var structuredReady = false
     private val readyWaiters = mutableListOf<CancellableContinuation<Unit>>()
     private val history = mutableListOf<Pair<String, String>>()
 
@@ -37,14 +38,22 @@ class QuorionRemoteEngine(context: Context) {
         webView.webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView, url: String) {
                 view.evaluateJavascript(
-                    "(typeof window.quorionRespondEx === 'function' || typeof window.quorionRespond === 'function') ? 'ready' : 'waiting'"
+                    "typeof window.quorionRespondEx === 'function' ? 'structured' : (typeof window.quorionRespond === 'function' ? 'legacy' : 'waiting')"
                 ) { result ->
-                    if (result == "\"ready\"") {
-                        ready = true
-                        val waiters = readyWaiters.toList()
-                        readyWaiters.clear()
-                        waiters.forEach { if (it.isActive) it.resume(Unit) }
+                    when (result) {
+                        "\"structured\"" -> {
+                            ready = true
+                            structuredReady = true
+                        }
+                        "\"legacy\"" -> {
+                            ready = true
+                            structuredReady = false
+                        }
+                        else -> return@evaluateJavascript
                     }
+                    val waiters = readyWaiters.toList()
+                    readyWaiters.clear()
+                    waiters.forEach { if (it.isActive) it.resume(Unit) }
                 }
             }
         }
@@ -62,12 +71,7 @@ class QuorionRemoteEngine(context: Context) {
             }
             webView.evaluateJavascript(js) { raw ->
                 try {
-                    val value = JSONTokener(raw).nextValue()
-                    val reply = if (value is org.json.JSONObject) {
-                        value.optString("reply").trim()
-                    } else {
-                        value?.toString()?.trim().orEmpty()
-                    }
+                    val reply = extractReply(raw)
                     if (reply.isBlank()) {
                         continuation.resumeWithException(
                             IllegalStateException("Quorion returned an empty response")
@@ -98,12 +102,7 @@ class QuorionRemoteEngine(context: Context) {
             }
             webView.evaluateJavascript(js) { raw ->
                 try {
-                    val value = JSONTokener(raw).nextValue()
-                    val reply = if (value is org.json.JSONObject) {
-                        value.optString("reply").trim()
-                    } else {
-                        value?.toString()?.trim().orEmpty()
-                    }
+                    val reply = extractReply(raw)
                     if (reply.isBlank()) continuation.resumeWithException(IllegalStateException("Quorion returned an empty grounded response"))
                     else {
                         history += "user" to prompt
@@ -127,7 +126,24 @@ class QuorionRemoteEngine(context: Context) {
         )
     }
 
-    private fun isStructuredApiAvailable(): Boolean = ready
+    private fun extractReply(raw: String): String {
+        var value: Any? = runCatching { JSONTokener(raw).nextValue() }.getOrNull()
+        repeat(2) {
+            if (value !is String) return@repeat
+            val text = value.trim()
+            if (text.isEmpty()) {
+                value = ""
+                return@repeat
+            }
+            value = runCatching { JSONTokener(text).nextValue() }.getOrDefault(text)
+        }
+        return when (value) {
+            is org.json.JSONObject -> value.optString("reply").trim()
+            else -> value?.toString()?.trim().orEmpty()
+        }
+    }
+
+    private fun isStructuredApiAvailable(): Boolean = structuredReady
 
     private fun historyJson(): String {
         val array = org.json.JSONArray()

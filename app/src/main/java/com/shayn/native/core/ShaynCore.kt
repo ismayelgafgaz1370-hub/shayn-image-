@@ -306,7 +306,17 @@ class ShaynCore(
             )
         }
 
-        val imageUrls = report.results.mapNotNull { it.imageUrl }.distinct().take(6)
+        val resultImages = report.results.mapNotNull { it.imageUrl }.distinct()
+        val commonsImages = if (resultImages.size < 4) {
+            searchEngine.searchCommonsImages(retrievalQuery, 8)
+        } else {
+            emptyList()
+        }
+        val imageUrls = (resultImages + commonsImages)
+            .map { it.trim() }
+            .filter { it.startsWith("http://") || it.startsWith("https://") }
+            .distinctBy { it.substringBefore("?").lowercase() }
+            .take(8)
         val chartResult = report.results.firstOrNull { it.chartPoints.size >= 2 }
         val chartTitle = chartResult?.title
         val chartPoints = chartResult?.chartPoints ?: emptyList()

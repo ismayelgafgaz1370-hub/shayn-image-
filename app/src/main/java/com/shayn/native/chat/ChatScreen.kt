@@ -22,6 +22,10 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.ui.layout.ContentScale
 
 @Composable
 fun ChatScreen(
@@ -233,13 +237,9 @@ private fun MessageBubble(
 
         if (isShayn && m.imageUrls.isNotEmpty()) {
             Spacer(Modifier.height(8.dp))
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 m.imageUrls.forEach { url ->
-                    AsyncImage(
-                        model = url,
-                        contentDescription = "تصویر نتیجه جستجو",
-                        modifier = Modifier.fillMaxWidth().heightIn(max = 220.dp).clip(RoundedCornerShape(14.dp))
-                    )
+                    SearchImagePreview(url)
                 }
             }
         }
@@ -316,6 +316,71 @@ private fun MessageBubble(
                     },
                     modifier = Modifier.size(30.dp)
                 ) { Icon(Icons.Default.Share, "اشتراک‌گذاری", modifier = Modifier.size(17.dp)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchImagePreview(url: String) {
+    var zoomed by remember(url) { mutableStateOf(false) }
+
+    AsyncImage(
+        model = url,
+        contentDescription = "تصویر نتیجه جستجو؛ برای بزرگ‌نمایی لمس کنید",
+        contentScale = ContentScale.Crop,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(max = 220.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .clickable { zoomed = true }
+    )
+
+    if (zoomed) {
+        Dialog(onDismissRequest = { zoomed = false }) {
+            var scale by remember { mutableFloatStateOf(1f) }
+            var offsetX by remember { mutableFloatStateOf(0f) }
+            var offsetY by remember { mutableFloatStateOf(0f) }
+
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(androidx.compose.ui.graphics.Color.Black)
+                    .pointerInput(Unit) {
+                        detectTransformGestures { _, pan, zoom, _ ->
+                            scale = (scale * zoom).coerceIn(1f, 5f)
+                            if (scale > 1f) {
+                                offsetX += pan.x
+                                offsetY += pan.y
+                            } else {
+                                offsetX = 0f
+                                offsetY = 0f
+                            }
+                        }
+                    }
+                    .clickable { zoomed = false },
+                contentAlignment = Alignment.Center
+            ) {
+                AsyncImage(
+                    model = url,
+                    contentDescription = "نمایش بزرگ تصویر",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .graphicsLayer(
+                            scaleX = scale,
+                            scaleY = scale,
+                            translationX = offsetX,
+                            translationY = offsetY
+                        )
+                )
+                Text(
+                    "برای بستن لمس کنید • برای زوم دو انگشتی استفاده کنید",
+                    color = androidx.compose.ui.graphics.Color.White,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 24.dp)
+                )
             }
         }
     }

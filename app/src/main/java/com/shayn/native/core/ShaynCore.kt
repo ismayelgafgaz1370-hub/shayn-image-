@@ -147,7 +147,7 @@ class ShaynCore(
         // the knowledge/tool fallback. The evidence is never injected into the
         // ordinary user-message channel; Quorion receives it through a dedicated
         // grounded bridge and remains responsible for the final response.
-        if (needsKnowledgeFallback(quorionText)) {
+        if (shouldAllowKnowledgeFallback(prompt) && needsKnowledgeFallback(quorionText)) {
             val fallback = retrieveSearchEvidence(prompt, nativeContext, plan.instruction)
             if (fallback.sources.isNotEmpty()) {
                 return try {
@@ -351,6 +351,34 @@ class ShaynCore(
             chartPoints = chartPoints,
             sources = sources
         )
+    }
+
+    private fun shouldAllowKnowledgeFallback(prompt: String): Boolean {
+        val n = prompt.trim()
+            .replace("ي", "ی")
+            .replace("ك", "ک")
+            .replace("‌", " ")
+            .lowercase()
+            .replace(Regex("[!?؟.,،؛:]+"), " ")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+
+        // Pure conversation and short context replies must stay inside Quorion.
+        // They are not knowledge requests and must never trigger an accidental web search.
+        val conversational = listOf(
+            "سلام", "سلامتی", "خوبی", "خوبی؟", "حالت چطوره", "حالت چطوره؟",
+            "چه خبر", "چه خبر؟", "کجایی", "کجایی؟", "اسم من چیه", "اسم من چیست",
+            "من کیم", "من کی هستم", "ممنون", "مرسی", "فدات", "فدات شم",
+            "عشقم", "نفسم", "باشه", "اوکی", "آره", "اره", "نه",
+            "صبح بخیر", "شب بخیر", "خداحافظ"
+        )
+        if (conversational.any { n == it || n.startsWith("$it ") }) return false
+
+        // A very short bare answer such as a person's name is normally a reply
+        // to the preceding conversational question, not a request for web knowledge.
+        if (n.length <= 24 && !n.contains(" ") && !Regex("[0-9]").containsMatchIn(n)) return false
+
+        return true
     }
 
     private fun needsKnowledgeFallback(text: String): Boolean {

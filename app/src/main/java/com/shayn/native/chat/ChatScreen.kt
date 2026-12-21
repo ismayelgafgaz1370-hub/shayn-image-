@@ -42,6 +42,7 @@ fun ChatScreen(
     val visibleMessages = remember(state.messages) { state.messages.filterNot { it.pending } }
     val lastUserMessageId = visibleMessages.lastOrNull { it.fromUser }?.id
     var selectedShaynMessageId by remember { mutableStateOf<Long?>(null) }
+    var expandedSourceMessageId by remember { mutableStateOf<Long?>(null) }
 
     LaunchedEffect(lastUserMessageId, visibleMessages.size) {
         val targetId = lastUserMessageId ?: return@LaunchedEffect
@@ -76,7 +77,7 @@ fun ChatScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     contentPadding = PaddingValues(top = 16.dp, bottom = 16.dp)
                 ) {
-                    items(visibleMessages, key = { it.id }) { message -> MessageBubble(message, selectedShaynMessageId, { selectedShaynMessageId = it }) }
+                    items(visibleMessages, key = { it.id }) { message -> MessageBubble(message, selectedShaynMessageId, { selectedShaynMessageId = it }, expandedSourceMessageId, { expandedSourceMessageId = if (expandedSourceMessageId == it) null else it }) }
                 }
             }
         }
@@ -183,11 +184,14 @@ fun ChatScreen(
 private fun MessageBubble(
     m: ChatMessage,
     selectedShaynMessageId: Long?,
-    onSelectShaynMessage: (Long?) -> Unit
+    onSelectShaynMessage: (Long?) -> Unit,
+    expandedSourceMessageId: Long?,
+    onToggleSources: (Long) -> Unit
 ) {
     val context = LocalContext.current
     val isShayn = !m.fromUser && !m.pending
     val selected = isShayn && selectedShaynMessageId == m.id
+    val sourcesExpanded = isShayn && expandedSourceMessageId == m.id
 
     if (!isShayn) {
         Row(
@@ -248,15 +252,25 @@ private fun MessageBubble(
                 modifier = Modifier.fillMaxWidth().padding(start = 2.dp, top = 2.dp),
                 horizontalArrangement = Arrangement.Start
             ) {
-                Icon(
-                    imageVector = Icons.Default.Link,
-                    contentDescription = "این پاسخ منبع دارد",
-                    modifier = Modifier.size(18.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Surface(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clickable { onToggleSources(m.id) },
+                    shape = CircleShape,
+                    tonalElevation = 1.dp
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Default.Link,
+                            contentDescription = if (sourcesExpanded) "بستن منابع" else "نمایش منابع",
+                            modifier = Modifier.size(18.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
             }
 
-            if (selected) {
+            if (sourcesExpanded) {
                 Column(
                     Modifier.fillMaxWidth().padding(start = 4.dp, top = 4.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp)

@@ -551,6 +551,33 @@ class IndependentSearchEngine {
         Regex("<" + tag + "(?:\\s[^>]*)?>([\\s\\S]*?)</" + tag + ">")
             .find(xml)?.groupValues?.getOrNull(1)?.trim().orEmpty()
 
+    /**
+     * Image-focused fallback. Search results above often expose the same og:image
+     * for several pages; Commons gives us independent, query-relevant image URLs.
+     */
+    suspend fun searchCommonsImages(query: String, limit: Int = 8): List<String> = withContext(Dispatchers.IO) {
+        runCatching {
+            val encoded = URLEncoder.encode(query.trim(), "UTF-8")
+            val url = "https://commons.wikimedia.org/w/api.php?action=query&generator=search" +
+                "&gsrsearch=$encoded&gsrnamespace=6&gsrlimit=" + limit.coerceIn(1, 12) +
+                "&prop=imageinfo&iiprop=url&iiurlwidth=1200&format=json"
+            val json = get(url)
+            val pages = json.optJSONObject("query")?.optJSONObject("pages") ?: return@runCatching emptyList<String>()
+            val out = mutableListOf<String>()
+            val keys = pages.keys()
+            while (keys.hasNext()) {
+                val page = pages.optJSONObject(keys.next()) ?: continue
+                val info = page.optJSONArray("imageinfo")?.optJSONObject(0) ?: continue
+                val image = info.optString("thumburl").ifBlank { info.optString("url") }.trim()
+                if (image.isNotBlank()) out += image
+            }
+            out.distinctBy { canonicalImageUrl(it) }.take(limit.coerceIn(1, 12))
+        }.getOrElse { emptyList() }
+    }
+
+    private fun canonicalImageUrl(url: String): String =
+        url.trim().lowercase(Locale.ROOT).substringBefore("?")
+
     private fun wikipediaImage(title: String): String? {
         return runCatching {
             val encoded = URLEncoder.encode(title, "UTF-8")
